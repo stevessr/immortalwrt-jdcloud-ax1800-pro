@@ -1,6 +1,6 @@
 include $(TOPDIR)/rules.mk
 PKG_NAME:=ax1800-pro-defaults
-PKG_RELEASE:=2
+PKG_RELEASE:=3
 PKG_LICENSE:=MIT
 include $(INCLUDE_DIR)/package.mk
 
@@ -14,8 +14,11 @@ endef
 define Build/Compile
 endef
 define Package/ax1800-pro-defaults/install
-	$(INSTALL_DIR) $(1)/etc/uci-defaults $(1)/lib/upgrade/keep.d
+	$(INSTALL_DIR) $(1)/etc/uci-defaults $(1)/lib/upgrade/keep.d $(1)/etc/hotplug.d/iface $(1)/etc/apk/repositories.d $(1)/etc/apk/keys
 	$(INSTALL_BIN) ./files/99-zz-ax1800-pro $(1)/etc/uci-defaults/
+	$(INSTALL_BIN) ./files/95-ttyd-rebind $(1)/etc/hotplug.d/iface/
+	$(INSTALL_DATA) ./files/daeuniverse.list $(1)/etc/apk/repositories.d/
+	$(INSTALL_DATA) ./files/daeuniverse.pem $(1)/etc/apk/keys/
 	$(INSTALL_DATA) ./files/keep $(1)/lib/upgrade/keep.d/ax1800-pro
 endef
 $(eval $(call BuildPackage,ax1800-pro-defaults))

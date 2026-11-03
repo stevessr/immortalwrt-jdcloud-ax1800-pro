@@ -1,0 +1,80 @@
+/* Sakura / Material Design 3. Apache-2.0. Native LuCI control behavior retained. */
+:root {
+ --md-primary:#6750a4; --md-on-primary:#fff; --md-primary-container:#eaddff; --md-on-primary-container:#21005d;
+ --md-secondary-container:#e8def8; --md-on-secondary-container:#1d192b; --md-tertiary:#7d5260;
+ --md-surface:#fef7ff; --md-surface-low:#f7f2fa; --md-surface-container:#f3edf7; --md-surface-high:#ece6f0;
+ --md-on-surface:#1d1b20; --md-on-surface-variant:#49454f; --md-outline:#79747e; --md-outline-variant:#cac4d0;
+ --md-error:#b3261e; --md-error-container:#f9dedc; --md-on-error-container:#410e0b; color-scheme:light;
+}
+:root[data-darkmode="true"] {
+ --md-primary:#d0bcff; --md-on-primary:#381e72; --md-primary-container:#4f378b; --md-on-primary-container:#eaddff;
+ --md-secondary-container:#4a4458; --md-on-secondary-container:#e8def8; --md-tertiary:#efb8c8;
+ --md-surface:#141218; --md-surface-low:#1d1b20; --md-surface-container:#211f26; --md-surface-high:#2b2930;
+ --md-on-surface:#e6e0e9; --md-on-surface-variant:#cac4d0; --md-outline:#938f99; --md-outline-variant:#49454f;
+ --md-error:#f2b8b5; --md-error-container:#8c1d18; --md-on-error-container:#f9dedc; color-scheme:dark;
+}
+body { padding:0; background:var(--md-surface); color:var(--md-on-surface); font:14px/1.5 Roboto,"Noto Sans",system-ui,-apple-system,"Segoe UI",sans-serif; }
+a { color:var(--md-primary); }
+h1,h2,h3,h4 { color:var(--md-on-surface); font-weight:500; }
+h2 { font-size:28px; line-height:36px; letter-spacing:0; margin:8px 0 24px; }
+h3 { font-size:20px; line-height:28px; }
+header { position:sticky; top:0; display:flex; flex-wrap:wrap; align-items:center; gap:8px 24px; margin:0 0 24px; padding:12px 32px; min-height:64px; box-sizing:border-box; background:var(--md-surface-container); box-shadow:none; border:0; }
+header .brand { display:flex!important; align-items:center; gap:12px; margin:0; padding:8px 0; color:var(--md-on-surface); font-size:22px; font-weight:500; text-shadow:none; }
+header .brand:hover { background:transparent; color:var(--md-primary); }
+.sakura-mark { display:grid; place-items:center; width:40px; height:40px; border-radius:16px; background:var(--md-primary-container); color:var(--md-on-primary-container); font-size:28px; }
+header .nav { display:flex; flex-wrap:wrap; gap:4px; margin:0; }
+header .nav > li > a { border-radius:24px; min-height:40px; box-sizing:border-box; padding:10px 18px; color:var(--md-on-surface-variant); font-weight:500; text-shadow:none; }
+header .nav > li.active > a,header .nav > li > a:hover { background:var(--md-secondary-container); color:var(--md-on-secondary-container); }
+header .pull-right { margin-left:auto; position:static; }
+header .menu::after { border-top-color:currentColor; }
+#topmenu .dropdown > .dropdown-menu { display:none; left:0; top:calc(100% + 4px); border:0; padding:8px; border-radius:16px; background:var(--md-surface-high); box-shadow:0 3px 8px #0003; }
+#topmenu .dropdown[data-open="true"] > .dropdown-menu { display:block; }
+#topmenu .dropdown-menu a { padding:12px 18px; border-radius:8px; color:var(--md-on-surface); text-shadow:none; }
+#topmenu .dropdown-menu a:hover,#topmenu .dropdown-menu a:focus { background:var(--md-secondary-container); color:var(--md-on-secondary-container); box-shadow:none; }
+.container { width:100%; max-width:1440px; margin:0 auto; padding:0 32px; box-sizing:border-box; }
+.cbi-map-descr,.cbi-section-descr { color:var(--md-on-surface-variant); }
+.cbi-section,.cbi-map > .table { margin:20px 0; padding:24px; background:var(--md-surface-low); border:0; border-radius:24px; box-shadow:none; }
+.cbi-section .cbi-section { background:var(--md-surface-container); border-radius:16px; padding:16px; }
+.cbi-value { padding:12px 0; }
+.cbi-value-title { color:var(--md-on-surface-variant); }
+input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]),select,textarea,.cbi-dropdown:not(.btn):not(.cbi-button) {
+ min-height:48px; box-sizing:border-box; border:1px solid var(--md-outline); border-radius:4px; padding:10px 14px; background:transparent; color:var(--md-on-surface); box-shadow:none; font:inherit;
+}
+input:focus,select:focus,textarea:focus,.cbi-dropdown:focus { border-color:var(--md-primary); outline:2px solid var(--md-primary); outline-offset:-2px; box-shadow:none; }
+input[type=checkbox],input[type=radio] { accent-color:var(--md-primary); width:20px; height:20px; vertical-align:middle; }
+:focus-visible { outline:3px solid var(--md-primary); outline-offset:3px; }
+.btn,.cbi-button,.cbi-page-actions .cbi-button { min-height:40px; border-radius:24px; padding:10px 24px; font-size:14px; line-height:20px; font-weight:600; letter-spacing:.1px; border:1px solid var(--md-outline); background:transparent; color:var(--md-primary); text-shadow:none; box-shadow:none; cursor:pointer; transition:filter .15s,box-shadow .15s; }
+.btn:hover,.cbi-button:hover { filter:brightness(.94); box-shadow:0 1px 3px #0002; }
+.cbi-button:disabled,.btn:disabled { opacity:.38; cursor:default; box-shadow:none; }
+.cbi-button-positive,.cbi-button-apply,.cbi-page-actions .cbi-button-apply,.btn.primary { border-color:transparent; background:var(--md-primary); color:var(--md-on-primary); }
+.cbi-button-save,.cbi-page-actions .cbi-button-save { background:var(--md-secondary-container); color:var(--md-on-secondary-container); border-color:transparent; }
+.cbi-button-negative,.cbi-button-remove { color:var(--md-error); }
+.cbi-page-actions { padding:20px 0; background:transparent; border-top:1px solid var(--md-outline-variant); }
+.tabs,.cbi-tabmenu { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 24px; padding:0; background:transparent; border-bottom:1px solid var(--md-outline-variant); }
+.tabs > li,.cbi-tabmenu > li { height:auto; border:0; background:transparent; }
+.tabs > li > a,.cbi-tabmenu > li > a { padding:12px 18px; line-height:24px; border:0; border-radius:0; color:var(--md-on-surface-variant); background:transparent; }
+.tabs > li.active > a,.cbi-tabmenu > li.cbi-tab > a { border:0; border-bottom:3px solid var(--md-primary); background:transparent; color:var(--md-primary); }
+.table .tr .td,.table .tr .th { padding:12px; border-color:var(--md-outline-variant); }
+.cbi-progressbar { height:8px; background:var(--md-secondary-container); border:0; border-radius:8px; overflow:hidden; }
+.cbi-progressbar > div { background:var(--md-primary); }
+.alert-message { border-radius:16px; padding:16px 20px; box-shadow:none; }
+.modal { background:var(--md-surface-high); color:var(--md-on-surface); border:0; border-radius:28px; padding:24px; box-shadow:0 8px 24px #0003; }
+#modal_overlay > .modal.login { max-width:460px; padding:32px; }
+#modal_overlay > .modal.login::before { content:'✳  Sakura'; display:block; color:var(--md-primary); font-size:28px; font-weight:500; margin-bottom:24px; }
+#modal_overlay > .modal.login .cbi-section { padding:0; background:transparent; }
+#modal_overlay > .modal.login > button.important { background:var(--md-primary); color:var(--md-on-primary); border:0; border-radius:24px; }
+footer { width:100%; max-width:1440px; box-sizing:border-box; margin:32px auto 0; padding:24px 32px; background:transparent; border-top:1px solid var(--md-outline-variant); color:var(--md-on-surface-variant); }
+@media (max-width:1000px) { header { padding:12px 20px; } header .nav { order:3; width:100%; } }
+@media (max-width:600px) {
+ .container { padding:0 16px; } header { padding:8px 16px; margin-bottom:16px; gap:4px 12px; } header .nav > li > a { padding:10px 14px; } header .brand { font-size:20px; }
+ .cbi-section { padding:20px 16px; border-radius:20px; } .cbi-value-title { float:none; width:auto; text-align:left; padding-bottom:8px; } .cbi-value-field { margin-left:0; }
+ .cbi-page-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; } footer { padding:20px 16px; }
+ #modal_overlay > .modal.login { padding:24px; }
+}
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }
+/* Keep native safety notices visible, using tonal MD3 surfaces. */
+.alert-message.warning { background:#ffddb3; color:#2a1700; border:0; }
+:root[data-darkmode="true"] .alert-message.warning { background:#604000; color:#ffddb3; }
+.alert-message.warning h4,.alert-message.warning p { color:inherit; }
+.alert-message.error { background:var(--md-error-container); color:var(--md-on-error-container); border:0; }
+header [data-indicator] { background:var(--md-secondary-container); color:var(--md-on-secondary-container); border:0; border-radius:16px; text-shadow:none; padding:4px 10px; }

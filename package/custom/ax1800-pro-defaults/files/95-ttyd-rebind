@@ -1,0 +1,25 @@
+#!/bin/sh
+# ttyd/libwebsockets may retain a stale binding when its LAN device is recreated.
+# Restart only an enabled instance bound to the interface that came back up.
+case "$ACTION" in
+	ifup) ;;
+	ifupdate) [ "$IFUPDATE_ADDRESSES" = 1 ] || exit 0 ;;
+	*) exit 0 ;;
+esac
+[ -n "$INTERFACE" ] || exit 0
+[ -x /etc/init.d/ttyd ] && /etc/init.d/ttyd enabled || exit 0
+. /lib/functions.sh
+restart_ttyd=0
+check_ttyd_binding() {
+	local binding enabled
+	config_get binding "$1" interface
+	config_get_bool enabled "$1" enable 1
+	[ "$enabled" = 1 ] || return 0
+	if [ "$binding" = "@$INTERFACE" ] || { [ -n "$DEVICE" ] && [ "$binding" = "$DEVICE" ]; }; then
+		restart_ttyd=1
+	fi
+}
+config_load ttyd
+config_foreach check_ttyd_binding ttyd
+[ "$restart_ttyd" = 1 ] || exit 0
+/etc/init.d/ttyd restart

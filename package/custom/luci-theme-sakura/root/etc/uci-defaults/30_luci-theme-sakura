@@ -1,0 +1,5 @@
+#!/bin/sh
+# Register only: installing a theme must not change the selected theme.
+uci -q set luci.themes.Sakura='/luci-static/sakura' || exit 1
+uci commit luci || exit 1
+exit 0

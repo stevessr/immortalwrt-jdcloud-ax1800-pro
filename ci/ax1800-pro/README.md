@@ -75,6 +75,17 @@ artifacts are verified. GWRT is pinned at
 `luci-theme-gwrt` from that feed, not the upstream configuration fragment.
 Valid UTF-8 MentoHUST server messages pass through; other server text is
 converted from GBK to UTF-8 before printing and notification.
+honk (daeuniverse) is not built here: the image carries its kernel-side
+prerequisites and the vendor feed, and the userspace packages come from that
+feed. `config.seed` adds `kmod-nft-queue` and `kmod-nfnetlink-queue` (NFQUEUE
+over nf_tables/nfnetlink). `ax1800-pro-defaults` installs the feed file
+`/etc/apk/repositories.d/daeuniverse.list` (pinned `25.12` series directory,
+shared with ImmortalWrt; no kmods line, the kernel has built-in BTF) and the
+feed signing key `/etc/apk/keys/daeuniverse.pem`; the key's sha256 is pinned
+by `ci/ax1800-pro/test-defaults.py`. After flashing, install with
+`apk add honk@daeuniverse luci-app-honk@daeuniverse luci-i18n-daeuniverse-zh-cn@daeuniverse`.
+honk stays off until enabled in LuCI (`Service` -> `honk`); its doona UI
+serves `http://<LAN IP>:9527/`, and honk and dae must not run at the same time.
 
 
 `kmod-qca-nss-drv-qdisc` links against the core driver's `nss_igs_*` exports,

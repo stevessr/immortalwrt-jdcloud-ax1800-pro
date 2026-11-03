@@ -1,0 +1,142 @@
+"""Real LuCI templates/modules, with explicit isolated ubus and system fixtures.
+Run: uv run --with playwright python package/custom/luci-theme-sakura/tests/browser.py
+"""
+import json
+import subprocess
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+THEME = Path(__file__).resolve().parents[1]
+FW = THEME.parents[2]
+BASE = FW / 'feeds/luci/modules/luci-base'
+PACKAGE = Path(os.environ['SAKURA_PACKAGE_ROOT']) if os.environ.get('SAKURA_PACKAGE_ROOT') else None
+TEMPLATES = PACKAGE/'usr/share/ucode/luci/template' if PACKAGE else THEME/'ucode/template'
+ASSETS = PACKAGE/'www' if PACKAGE else THEME/'htdocs'
+OUT = Path(os.environ.get('SAKURA_TEST_OUTPUT', '/tmp/sakura-tests'))
+OUT.mkdir(parents=True, exist_ok=True)
+
+def render(mode):
+    return subprocess.check_output([str(FW/'staging_dir/host/bin/ucode'), '-L', str(THEME/'tests/stubs/*.uc'), '-D', f'TEMPLATES={TEMPLATES}', '-D', f'BASE={BASE}', '-D', f'MODE={mode}', str(THEME/'tests/render.uc')], text=True)
+
+PAGES = {mode: render(mode) for mode in ('main', 'login', 'dashboard')}
+def node(title, children=None):
+    return {'title': title, 'satisfied': True, 'children': children or {}}
+MENU = node('root', {'admin': node('Administration', {'status': node('Status', {'overview': node('Overview')}), 'network': node('Network', {'interfaces': node('Interfaces'), 'wireless': node('Wireless')})})})
+posts = []
+fault = False
+counter = 0
+def route(req):
+    global counter
+    from urllib.parse import urlparse
+    path = urlparse(req.request.url).path
+    if path.startswith('/luci-static/'):
+        rel = path.lstrip('/')
+        for root in (ASSETS, BASE/'htdocs'):
+            f = root/rel
+            if f.is_file():
+                mime = 'text/javascript' if f.suffix == '.js' else 'text/css' if f.suffix == '.css' else 'image/svg+xml' if f.suffix == '.svg' else 'image/png'
+                return req.fulfill(body=f.read_bytes(), content_type=mime)
+        return req.fulfill(status=404, body=path)
+    if path == '/ubus/':
+        msg = req.request.post_data_json
+        def reply(m):
+            global counter
+            params = m.get('params', [])
+            data = {'access': True} if len(params)>2 and params[2] == 'access' else {'entries': []} if len(params)>2 and params[2] == 'list' else {}
+            if len(params)>2:
+                obj, method = params[1:3]
+                if obj == 'system' and method == 'board': data = {'hostname':'Sakura Gateway','model':'Test router','kernel':'6.18','system':'ARM64','release':{'description':'ImmortalWrt fixture'}}
+                if obj == 'system' and method == 'info':
+                    if fault: return {'jsonrpc':'2.0','id':m.get('id'),'result':[6]}
+                    data = {'uptime':123456,'load':[32768,16384,65536],'memory':{'total':1024**3,'available':512*1024**2},'root':{'total':1024**2,'used':1024*100,'free':1024*924},'tmp':{'total':512*1024,'used':112*1024,'free':400*1024},'swap':{'total':536870912,'free':402653184}}
+                if obj == 'network.interface': data = {'interface':[{'interface':'wan','up':True,'l3_device':'eth1','proto':'dhcp','uptime':1234,'route':[{'mask':0}], 'ipv4-address':[{'address':'192.0.2.10','mask':24}],'dns-server':['192.0.2.1']},{'interface':'lan','up':True,'l3_device':'br-lan','ipv4-address':[{'address':'192.168.1.1','mask':24}]}]}
+                if obj == 'network.device':
+                    counter += 50000
+                    data = {'statistics':{'rx_bytes':counter,'tx_bytes':counter//2}}
+            return {'jsonrpc':'2.0','id':m.get('id'), 'result':[0,data]}
+        return req.fulfill(json= [reply(m) for m in msg] if isinstance(msg,list) else reply(msg))
+    if path.endswith('/admin/menu'):
+        return req.fulfill(json=MENU)
+    if '/admin/translations/' in path:
+        return req.fulfill(body='',content_type='text/javascript')
+    if req.request.method == 'POST':
+        posts.append(req.request.post_data)
+        return req.fulfill(body='Test login submitted; not device authentication',content_type='text/html')
+    return req.fulfill(body=PAGES['login' if path.endswith('/login') else 'dashboard' if path.endswith('/dashboard') else 'main'],content_type='text/html')
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'), headless=True, args=['--no-sandbox'])
+    for width in (1440, 390):
+        for mode in ('light','dark'):
+            ctx = browser.new_context(viewport={'width':width,'height':1000}, color_scheme=mode)
+            ctx.route('**/*', route)
+            page = ctx.new_page()
+            errors=[]
+            page.on('pageerror', lambda e: errors.append(str(e)))
+            page.goto('http://sakura.test/cgi-bin/luci/admin/status/overview')
+            page.wait_for_function('window.L && L.loaded && window.testMap')
+            page.get_by_text('Network settings', exact=True).wait_for()
+            assert page.locator('#topmenu > li').count() == 2
+            trigger = page.locator('#topmenu > li').filter(has_text='Network').locator(':scope > a')
+            trigger.focus(); trigger.press('Enter')
+            assert trigger.get_attribute('aria-expanded') == 'true'
+            link = page.locator('#topmenu a').filter(has_text='Interfaces')
+            assert link.is_visible()
+            assert link.get_attribute('href') == '/cgi-bin/luci/admin/network/interfaces'
+            trigger.press('Tab')
+            assert link.evaluate('(e)=>e===document.activeElement')
+            link.press('Escape')
+            assert trigger.get_attribute('aria-expanded') == 'false'
+            assert not link.is_visible()
+            trigger.click()
+            assert link.is_visible()
+            page.locator('h2').click()
+            assert not link.is_visible()
+            assert page.locator('html').get_attribute('data-darkmode') == str(mode=='dark').lower()
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'horizontal overflow'
+            name = page.locator('input[id$=".name"]')
+            name.fill('My network')
+            mtu = page.locator('input[id$=".mtu"]')
+            mtu.fill('1'); mtu.blur()
+            assert not page.evaluate("testMTU.isValid('test')"), 'invalid MTU accepted'
+            mtu.fill('1500'); mtu.blur()
+            assert page.evaluate("testMTU.isValid('test')")
+            page.screenshot(path=str(OUT/f'form-{width}-{mode}.png'),full_page=True)
+            page.goto('http://sakura.test/dashboard')
+            page.locator('.sk-dashboard .sk-card').first.wait_for()
+            assert page.locator('.sk-health .sk-h').count() == 4
+            assert '运行正常' in page.locator('.sk-verdict').inner_text()
+            assert page.locator('.sk-health .sk-h').filter(has_text='50% 可用').count() == 1
+            assert '50%' in page.locator('.sk-mem-pct').inner_text()
+            assert page.locator('.sk-stack .sk-seg-used').count() == 1
+            assert page.get_by_text('0.50',exact=True).count() == 1
+            assert page.locator('.sk-store-row').count() == 3
+            assert '已用 100.0 MiB' in page.locator('.sk-store-row').first.inner_text()
+            assert page.locator('.sk-error').count() == 0
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            page.locator('.sk-chart polyline').first.wait_for(timeout=12000)
+            assert page.locator('.sk-chart .sk-area').count() == 2
+            page.screenshot(path=str(OUT/f'dashboard-{width}-{mode}.png'),full_page=True)
+            if width == 1440 and mode == 'light':
+                fault = True
+                page.locator('.sk-error').wait_for(timeout=12000)
+                assert page.get_by_text('50%').count() == 0, 'stale memory shown as current'
+                assert page.get_by_text('数据不可用',exact=True).count() == 3, 'missing checks must say unavailable, not zero'
+                fault = False
+                page.locator('.sk-error').wait_for(state='detached',timeout=12000)
+                assert '50%' in page.locator('.sk-mem-pct').inner_text()
+            page.goto('http://sakura.test/login')
+            page.locator('.modal input[type=password]').wait_for()
+            assert page.locator('input[type=password]').evaluate('(e)=>e===document.activeElement')
+            page.locator('input[type=password]').fill('fixture-only')
+            page.screenshot(path=str(OUT/f'login-{width}-{mode}.png'),full_page=True)
+            page.locator('input[type=password]').press('Enter')
+            page.wait_for_url('**/login')
+            page.get_by_text('Test login submitted; not device authentication').wait_for()
+            assert 'luci_password=fixture-only' in posts[-1]
+            assert not errors, errors
+            print(f'PASS {width}px {mode}: templates, menu/form, dashboard health/metrics/storage/traffic, login, no overflow or page errors')
+            ctx.close()
+    browser.close()
+(OUT/'result.json').write_text(json.dumps({'passed':True,'variants':4,'scope':'Real LuCI templates and client modules; overview health strip, combined memory bar, storage bars, metric values, traffic polling, failure/recovery; mocked RPC; no router changes'},indent=2))

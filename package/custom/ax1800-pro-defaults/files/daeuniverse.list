@@ -1,0 +1,2 @@
+# daeuniverse feed for dae/honk (25.12 series shared with ImmortalWrt; kernel BTF is built-in, so no kmods line).
+@daeuniverse https://openwrt.daeuniverse.org/25.12/packages/aarch64_cortex-a53/packages.adb

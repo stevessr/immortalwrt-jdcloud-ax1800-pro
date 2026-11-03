@@ -85,7 +85,8 @@ roots = list(Path('build_dir').glob('target-*/root-qualcommax'))
 assert len(roots) == 1, roots
 for name in ['usr/bin/fish', 'etc/openclash/core/clash_meta', 'usr/bin/clash-rs',
              'usr/bin/fastfetch', 'bin/ubus', 'sbin/ubusd',
-             'usr/share/gwrt/theme-version', 'etc/uci-defaults/31_luci-theme-gwrt']:
+             'usr/share/gwrt/theme-version', 'etc/uci-defaults/31_luci-theme-gwrt',
+             'etc/apk/repositories.d/daeuniverse.list', 'etc/apk/keys/daeuniverse.pem']:
     assert (roots[0] / name).is_file(), 'Missing firmware file: ' + name
 assert not (roots[0] / 'etc/sakura/sae-password').exists(), 'Credentials must not be baked into public images'
 (evidence / 'verification.json').write_text(json.dumps(result, indent=2) + '\n')

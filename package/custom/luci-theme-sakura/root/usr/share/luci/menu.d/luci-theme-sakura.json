@@ -1,0 +1,8 @@
+{
+ "admin/sakura": {
+  "title": "Overview",
+  "order": 1,
+  "action": { "type": "view", "path": "sakura/overview" },
+  "depends": { "acl": ["luci-theme-sakura"] }
+ }
+}

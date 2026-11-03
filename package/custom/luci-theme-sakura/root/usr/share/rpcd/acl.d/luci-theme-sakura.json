@@ -1,0 +1,10 @@
+{
+ "luci-theme-sakura": {
+  "description": "Read Sakura overview system and interface statistics",
+  "read": { "ubus": {
+   "system": ["board", "info"],
+   "network.interface": ["dump"],
+   "network.device": ["status"]
+  } }
+ }
+}

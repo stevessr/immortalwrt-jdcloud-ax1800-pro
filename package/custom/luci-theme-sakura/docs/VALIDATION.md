@@ -1,0 +1,54 @@
+# Validation
+
+## Sakura MD3 2.1.0-r1 — 概述页可视化升级 / 2026-11-04
+
+- 参考 luci-theme-vantage 的信息层级重写 `view/sakura/overview.js` 与 `overview.css`：
+  健康状态条（上行 / 内存 / 存储 / 交换区，含结论与原因）、内存组合条（已用 / 缓存 / 空闲 + 图例）、
+  `/` `/tmp` /交换区 存储条形、纵轴上限自适应并标注窗口峰值的双序列流量图；
+  `sakura.css` 内重复过时的 .sk-* 拷贝已删除，overview.css 为唯一样式来源。
+- 部署方式：热替换路由器上 2.0.1-r1 的三个静态文件（overview.js、overview.css、sakura.css）；
+  路由器端备份 `/root/sakura-backup-20261103-183800`（UTC）。未重新构建/安装 APK，
+  包元数据仍为 2.0.1-r1，文件内容与 2.1.0 源码一致；下次固件/包构建将带上 2.1.0-r1。
+- SHA-256（本地 = 路由器 = HTTP 分发）：
+  overview.js `72d41f135503f1f6c0903667824c3b0f1ccf11975bbd3bea4db2c63203f62d5e`、
+  overview.css `bf0e16d82a69d820238e09df2be3297a40286262a78bb60e6d163d57f7cd01b9`、
+  sakura.css `483471b435081c18bca59f9d21680a0cb0d5a4a0b8915631bfb67fd071a106b8`。
+- 真机验证（无头 Chromium，经临时 HTTP 登录会话；会话已销毁）：1440 浅 / 1440 深 / 390 深三视口，
+  4 个健康单元、结论「运行正常」、内存 61% 可用组合条、3 条存储行、双序列图表（面积 + 端点 + 自适应上限 + 峰值），
+  无 JS 异常、无横向溢出。
+- 故障注入：拦截全部 /ubus/ 调用失败——错误横幅、3 处「数据不可用」、数值为「—」；恢复后自动回到 62% 可用。
+- 回归：admin/system/system、admin/status/overview、admin/sakura 均 HTTP 200（同一会话）。
+- 记录与截图：工作区私有目录 `local-validation/sakura-deploy/`（`deploy-2.1.0-hotfix.json`、`live-*.png`、`sakura-live.py`）。
+- 边界：离线套件 `tests/browser.py` 断言已按新标记更新（健康条计数、内存条、存储行、图表面积、故障态 3 处「数据不可用」），
+  但本检出无 `staging_dir/host/bin/ucode`，未重跑；本次以真机无头浏览器作为端到端证据。
+  `docs/` 内 2.0.1 截图仍为旧概述外观，待下次离线套件运行时更新。
+
+## Sakura MD3 2.0.1-r1 / 2026-10-23
+
+- Built APK using this checkout's target toolchain and LuCI packaging.
+- APK signature verified on the router against a temporary scoped key directory;
+  no global trust settings were weakened. Only Sakura was upgraded.
+- SHA-256: `6e7ecc775f64197b92e91963d78669057b713b912fa6f4fe9e102af21f399f99`.
+- Theme configuration and old theme templates/assets were backed up locally before
+  switching; configuration was independently compared with the tar archive.
+- Real router: ImmortalWrt, JDCloud RE-SS-01, ucode LuCI. Sakura selected via UCI.
+- Browser verified live login rendering, authenticated independent dashboard,
+  actual metric polling/traffic samples, mobile dark layout and system form.
+- Temporary verification session created through already-authorized SSH, destroyed
+  afterwards. Browser checks did not modify system/network configuration.
+- Authenticated root URL loads the independent dashboard by default; native overview returns HTTP 200.
+- Final APK was extracted and all four offline browser cases passed using the packaged resources.
+- Native overview and Argon retained. No firmware flash or network restart.
+
+## Test boundaries
+
+Offline browser tests use real LuCI templates/modules with explicit RPC fixtures.
+Four viewport/color combinations verify menu keyboard behavior, login submission,
+form validation, metric values, traffic plots, and partial failure/recovery.
+Live checks use the router's real RPC data but do not perform configuration
+save/apply or validate a supplied password. CPU load is not CPU usage percentage;
+traffic counters are not speed-test results or guaranteed NSS offload accounting.
+
+Sensitive live screenshots and deployment records remain in the private workspace
+`local-validation/sakura-deploy/`, not in this package. Public screenshots in this
+folder use fixture data only.

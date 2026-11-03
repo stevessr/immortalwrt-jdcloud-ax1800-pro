@@ -14,16 +14,27 @@ uci set firewall.@defaults[0].flow_offloading_hw='0'
 uci commit system
 uci commit firewall
 
-# Independent proxy stacks are installed, not simultaneously activated.
-for service in openclash nikki-rs passwall2 daed mentohust zerotier cloudflared kcpufreq sqm; do
-	[ ! -x "/etc/init.d/$service" ] || "/etc/init.d/$service" disable
-done
+# Keep init hooks for config-gated apps active so LuCI/procd reload triggers
+# work. The UCI flags below remain off, so none of these daemons auto-starts.
 uci -q set openclash.config.enable='0'
 uci -q set nikki-rs.config.enabled='0'
 uci -q set nikki-rs.config.boot_start='0'
 uci -q set passwall2.@global[0].enabled='0'
 uci -q set daed.config.enabled='0'
-for package in openclash nikki-rs passwall2 daed; do uci -q commit "$package"; done
+uci -q set mentohust.config.enable='0'
+uci -q set zerotier.global.enabled='0'
+uci -q set cloudflared.config.enabled='0'
+for package in openclash nikki-rs passwall2 daed mentohust zerotier cloudflared; do uci -q commit "$package"; done
+# These LuCI handlers explicitly enable/restart their init hooks when requested.
+# Keep their factory boot state off.
+for service in kcpufreq sqm; do
+	[ ! -x "/etc/init.d/$service" ] || "/etc/init.d/$service" disable
+done
+# The earlier GWRT policy disables OpenClash/Daed hooks too; restore only the
+# init hooks so LuCI/procd changes work, without starting any daemon here.
+for service in openclash passwall2 daed mentohust zerotier cloudflared nikki-rs; do
+	[ ! -x "/etc/init.d/$service" ] || "/etc/init.d/$service" enable
+done
 
 configure_ap() {
 	local section="$1" mode option
