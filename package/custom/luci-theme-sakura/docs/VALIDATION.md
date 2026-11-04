@@ -6,9 +6,11 @@
 - 指标仅取现有 `system.board`、`system.info`、`network.interface.dump` 与 `network.device.status`：系统负载保持为 load average（不是 CPU 使用率），当前数据不提供无线客户端/信号或完整物理拓扑，故不添加虚构数据。
 - 响应式布局：1440 px 六列指标、1024 px 三列、390 px 两列；更窄页面单列卡片，网络路径转为纵向逻辑连接。
 - 本地 Chromium 预览（真实 overview.js / overview.css，stub `E` + 固定 RPC fixture）：1440 浅/深、1024 浅/深、390 浅/深均渲染 6 指标、4 健康项和网关/路由器/接口节点；两条图表线及面积正常，无 JS 异常、无横向溢出。故障态全部置空为「—」、4 个状态项未知、黄色部分故障徽标；恢复后指标回到 50% 可用。
-- `node --check overview.js` 与两个 Python 文件的 `py_compile` 通过。标准离线 `tests/browser.py` 未运行：本检出缺少 `staging_dir/host/bin/ucode`，因此本次本地预览不等同真实 LuCI 模板集成或真机验证。
+- `node --check overview.js` 与两个 Python 文件的 `py_compile` 通过。标准离线 `tests/browser.py` 未运行：本检出缺少 `staging_dir/host/bin/ucode`，故未验证真实 LuCI 模板集成；独立真机浏览器 smoke 结果见下。
 - SHA-256（本地源码）：overview.js `a1e3c166bd325676527fb6c86aa3b2d0620f4d8318d3cbe05571a12e51cae86c`；overview.css `1c633f1c1dc8f8cf6d154ac84aef4c66b837dc023107db7976ae57293e5128ad`。
-- `PKG_VERSION` 已升至 `2.2.0`；未构建 APK。**本轮未更新路由器**：SSH 到 `192.168.1.1` 返回 `No route to host`，LuCI HTTP 请求超时（HTTP 000；现有路由经 `172.22.41.31`，下一跳探测无响应）；未对设备作任何更改，设备当前实际版本无法核验。
+- 真机热部署（2026-11-04，JDCloud RE-SS-01 / ImmortalWrt SNAPSHOT `r0-cf55636`，Sakura 已选中）：只原子替换 `overview.js` 和 `overview.css`；设备上已安装包仍为 `luci-theme-sakura-2.0.1-r1`，未构建/安装 APK；未改 `sakura.css`（本地与路由器哈希相同）。
+- 替换前备份：路由器 `/root/sakura-backup-20261104-135959/`（含两份原始资源和 `SHA256SUMS`）；部署后路由器 JS/CSS SHA-256 均与上方本地源码一致。
+- 真机 Chromium：1440 浅/深、1024 深、390 深均显示 6 项指标、4 个健康项及 3 个逻辑路径节点；无页面 JS 错误或横向溢出，移动端指标两列、路径纵向排列。
 - 私有截图证据：工作区 `local-validation/sakura-deploy/`（`preview-2.2-*.png`）。
 
 ## Sakura MD3 2.1.0-r1 — 概述页可视化升级 / 2026-11-04
