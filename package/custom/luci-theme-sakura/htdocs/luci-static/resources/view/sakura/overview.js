@@ -129,7 +129,7 @@ return view.extend({
 	load() { return this.snapshot(); },
 	render(data) {
 		if(!document.getElementById('sakura-overview-style'))
-			document.head.appendChild(E('link',{id:'sakura-overview-style',rel:'stylesheet',href:L.resource('view/sakura/overview.css')+'?v=2.2.0'}));
+			document.head.appendChild(E('link',{'id':'sakura-overview-style',rel:'stylesheet',href:L.resource('view/sakura/overview.css')+'?v=2.2.1'}));
 		this.samples=[]; this.previous=null;
 		this.root=E('div', { 'class':'sk-dashboard' });
 		this.paint(data);
@@ -188,7 +188,7 @@ return view.extend({
 		const root=E('div');
 		root.appendChild(E('div',{'class':'sk-hero'},[
 			E('div',{},[
-				E('div',{'class':'sk-eyebrow'},'SAKURA · NETWORK OPERATIONS'),
+				E('div',{'class':'sk-eyebrow'},'Sakura · Network operations'),
 				E('h2',{},'网络概述'),
 				E('p',{'class':'sk-verdict sk-v-'+verdict[0]},[E('span',{'class':'sk-h-icon','aria-hidden':'true'},healthIcons[verdict[0]]||healthIcons.unknown),verdict[1]]),
 				E('p',{'class':'sk-muted'},(b.hostname || '路由器')+' · 实时状态与逻辑网络路径')

@@ -106,6 +106,10 @@ with sync_playwright() as pw:
             page.goto('http://sakura.test/dashboard')
             page.locator('.sk-dashboard .sk-card').first.wait_for()
             assert page.locator('.sk-metric').count() == 6
+            theme_tokens_match = page.locator('.sk-dashboard').evaluate("(e) => ['--md-primary','--md-surface','--md-on-surface','--md-outline-variant'].every(name => getComputedStyle(e).getPropertyValue(name).trim() === getComputedStyle(document.documentElement).getPropertyValue(name).trim())")
+            assert theme_tokens_match, 'overview palette must match Sakura MD3 root tokens in both color schemes'
+            assert page.locator('.sk-card').first.evaluate("(e) => getComputedStyle(e).borderRadius") == '24px', 'MD3 section cards use large shape'
+            assert page.locator('.sk-metric').first.evaluate("(e) => getComputedStyle(e).borderRadius") == '16px', 'MD3 metric cards use medium shape'
             load_metric = page.locator('.sk-metric').filter(has_text='系统负载')
             assert load_metric.locator('.sk-metric-value').inner_text() == '0.50'
             assert page.locator('.sk-metric').filter(has_text='CPU 使用率').count() == 0, 'load average must not be presented as CPU percentage'

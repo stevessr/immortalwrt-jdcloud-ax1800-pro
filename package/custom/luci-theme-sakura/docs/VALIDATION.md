@@ -1,5 +1,26 @@
 # Validation
 
+## Sakura MD3 2.2.1-r1 — 概述页回归 MD3 设计系统 / 2026-11-04
+
+- 应用户反馈，2.2.0 的荧光绿/石墨仪表盘回改为与 `sakura.css` 一致的 MD3 角色：概述页使用同一套
+  `--md-primary/surface/container/on-surface/outline(-variant)` 令牌（浅色 `#6750a4/#fef7ff`，深色 `#d0bcff/#141218`），
+  状态色改为低对比 tonal（成功/警告/错误配 on-* 前景），卡片回到 MD3 24/16px 圆角与描边轮廓，去除霓虹绿、辉光和点阵背景。
+- 版式同步 MD3 type scale：标题 28/36px、卡标题 16/24px、数值 20/28px（移动端 18/24px）、标签 12/16px；
+  eyebrow 改为句首大小写、不再全大写。
+- `PKG_VERSION` 升至 `2.2.1`；`overview.js` 内 CSS cache-bust 改为 `?v=2.2.1`；README 的产物文件名与概述说明同步。
+  未构建 APK；设备上安装包仍为 `luci-theme-sakura-2.0.1-r1`。
+- `tests/browser.py` 新增 MD3 合同断言：概述页令牌须等于 Sakura 根主题令牌（浅/深各验证一次），
+  `.sk-card` 圆角 24px、`.sk-metric` 圆角 16px；原有六视口行为断言保留。
+  该离线套件仍需 `staging_dir/host/bin/ucode`，本检出未运行；`node --check overview.js`、`py_compile tests/browser.py` 与 `git diff --check` 通过。
+- 真机热部署（2026-11-04）：scp 暂存 `/tmp/sakura-2.2.1-md3/`，校验本地哈希后原子替换路由器上的
+  `overview.js`、`overview.css`；替换前的 2.2.0 版本已复制到 `/root/sakura-backup-20261104-135959/overview.js.2.2.0`、`overview.css.2.2.0`。
+  部署后路由器 SHA-256 与本地一致：
+  overview.js `7a5d2f879e0bc2d97d6c74e8a00162b32d0849a150b72db2f6c6a706d5359a99`、
+  overview.css `0096f5caf18e0657f842651eda0d2e23f44666a24971d389d101c68464e34373`。
+- 真机 Chromium 验证（真实 LuCI 会话）：1440 浅/深、1024 深、390 深/浅显示 6 项指标、4 个健康项、3 个逻辑路径节点；
+  加载的样式表为 `overview.css?v=2.2.1`，令牌采样等于 Sakura 根主题值，卡片圆角 24px；
+  各视口无页面 JS 错误、无横向溢出；导航切换 `data-darkmode` 后深色令牌正确生效。
+
 ## Sakura MD3 2.2.0-r1 — Vantage 风格概述仪表盘 / 2026-11-04
 
 - 概述页改成深石墨 / 荧光绿仪表盘：六项真实运行指标、默认网关 → 本机 → 其他逻辑接口路径、卡片式流量/接口/存储区块；保留原有健康判定、内存组成条和流量曲线。
