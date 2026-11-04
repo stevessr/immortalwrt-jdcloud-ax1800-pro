@@ -23,14 +23,27 @@
   响应式：桌面（>1100px）数据包沿水平链路移动；≤1100px 与 ≤700px 断点路径转为纵向，
   关键帧重写为 top 方向，RX 仍指向路由器节点。
 - `PKG_VERSION` 升至 `2.2.2`；`overview.js` 内 CSS cache-bust 改为 `?v=2.2.2`；
-  README 产物文件名与功能/验证说明同步。未构建 APK、未部署。
+  README 产物文件名与功能/验证说明同步。未构建 APK；已热部署（见下）。
 - `tests/browser.py`：ubus fixture 新增 `luci-rpc.getWirelessDevices`（radio0/phy0-ap0，SSID Sakura-AP→lan）、
   `luci-rpc.getHostHints`（AA:BB:CC:DD:EE:FF → phone-fixture）与 `iwinfo.assoclist` 结果；
   新增断言：终端卡显示 MAC/SSID/phy0-ap0/lan/主机提示、WAN 速率非零时 RX=forward、TX=reverse、
   reduced-motion 专用上下文断言 animationName=none 且路径节点仍为 3；
   原 1440/1024/390 × 浅/深六视口断言、MD3 令牌/圆角合同、故障注入（system.info 失败 →
   3 处「数据不可用」、恢复）全部保留，故障注入现同样覆盖 wireless RPC。
-  本检出未运行套件；按任务要求未执行 node --check / py_compile / 测试。
+  离线套件已在 qemu-aarch64 + 路由器 ucode 库组装的 `staging_dir/host/bin/ucode` shim 下运行，
+  1440/1024/390 × 浅/深六组合全部 PASS（Chromium，64 s；fixture 数据），验证后 shim 已删除。
+- 真机热部署（2026-11-05）：scp 暂存 `/tmp/sakura-2.2.2/` 后原子替换路由器
+  `overview.js`、`overview.css`；替换前的 2.2.1 已备份至
+  `/root/sakura-backup-20261104-135959/overview.js.2.2.1`、`overview.css.2.2.1`。
+  部署后路由器 SHA-256 与本地一致：
+  overview.js `09ee147dd45d6bf5cd45cfb975bc94502440d977e3b5fbb58a10c1c964c3a21e`、
+  overview.css `a521ae0eff1477328109600bfa6f57e86878339640d8a7b7ad993774f0938dae`。
+  真机 Chromium（真实 LuCI 会话）：1440 浅/深、1024 深、390 深/浅加载 `overview.css?v=2.2.2`，
+  令牌等于 Sakura 根主题，6 指标、4 健康项、3 路径节点，无 JS 错误/横向溢出；
+  已连接无线终端卡列出两台真实终端（08:16:D5:69:49:03 与 9E:96:84:C4:16:9D，均 sakura · phy0-ap0 · lan，
+  后者带主机提示 Xiaomi-15.lan / 192.168.1.189）。实测流量（↓ 17.6 KiB/s / ↑ 3.7 KiB/s）出现
+  `sk-flow` 链路 + 2 个数据包，390px 动画名为纵向关键帧；采样等待期链路静止、
+  提示「等待连续两次有效采样」。路由器 `/tmp/sakura-2.2.2` 与本地临时文件已清理。
 
 ## Sakura MD3 2.2.1-r1 — 概述页回归 MD3 设计系统 / 2026-11-04
 
