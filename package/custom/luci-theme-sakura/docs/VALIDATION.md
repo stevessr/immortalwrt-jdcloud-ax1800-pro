@@ -1,5 +1,37 @@
 # Validation
 
+## Sakura MD3 2.2.2-r1 — WAN 数据流动画与已连接无线终端 / 2026-11-05
+
+- 按用户反馈新增两项概述能力（均为真实数据源，无虚构拓扑）：
+  1. WAN→路由器链路数据流动画：沿用页面既有的 `network.device` status 字节差采样，仅当 WAN 在线且
+     最近两次采样得出非零 rx/tx 速率时，网关与路由器之间的链路上出现移动数据包；
+     RX 自网关流向路由器（`--md-primary`），TX 自路由器流向网关（`--md-tertiary`）。
+     速率为 0、WAN 断开、计数器缺失或接口切换重采样期间一律保持静态路径，不显示动画。
+  2. 已连接无线终端卡：`luci-rpc.getWirelessDevices` 提供 `interfaces[]`（ifname + config），
+     仅对 `config.mode` 为 `ap`/`ap-wds` 的接口调用 `iwinfo.assoclist`（参数 device），
+     终端行仅由当前 assoclist 结果构建：MAC 必显，另有所在 SSID、实际无线接口名、
+     配置的逻辑网络；`luci-rpc.getHostHints` 仅按 MAC 为当前关联终端补充已知名称/IP，
+     不把主机提示或 DHCP 租约单独当作在线设备；不推断有线客户端。
+- 数据边界：无 AP / 无关联终端 / 数据不可用（RPC 拒绝或部分接口读取失败）分别展示为
+  「未配置接入点」「当前无已关联的无线终端」「无线数据暂时不可用 / 部分接入点终端列表不可用」，
+  不显示 0；逻辑接口状态与接口清单仍全部来自既有 `network.interface.dump`。
+- ACL：`luci-theme-sakura` 只读段新增 `luci-rpc: getWirelessDevices, getHostHints` 与
+  `iwinfo: assoclist`（与 luci-base-network-status / luci-mod-status 的既有只读授权一致），
+  未新增任何写权限。需重新加载 rpcd / 重新登录后生效。
+- 动效可达性：`@media (prefers-reduced-motion: reduce)` 直接置于 `overview.css`，独立于
+  `data-darkmode`，即使该文件在其他主题下加载也会停用数据包动画并保留静态路径。
+  响应式：桌面（>1100px）数据包沿水平链路移动；≤1100px 与 ≤700px 断点路径转为纵向，
+  关键帧重写为 top 方向，RX 仍指向路由器节点。
+- `PKG_VERSION` 升至 `2.2.2`；`overview.js` 内 CSS cache-bust 改为 `?v=2.2.2`；
+  README 产物文件名与功能/验证说明同步。未构建 APK、未部署。
+- `tests/browser.py`：ubus fixture 新增 `luci-rpc.getWirelessDevices`（radio0/phy0-ap0，SSID Sakura-AP→lan）、
+  `luci-rpc.getHostHints`（AA:BB:CC:DD:EE:FF → phone-fixture）与 `iwinfo.assoclist` 结果；
+  新增断言：终端卡显示 MAC/SSID/phy0-ap0/lan/主机提示、WAN 速率非零时 RX=forward、TX=reverse、
+  reduced-motion 专用上下文断言 animationName=none 且路径节点仍为 3；
+  原 1440/1024/390 × 浅/深六视口断言、MD3 令牌/圆角合同、故障注入（system.info 失败 →
+  3 处「数据不可用」、恢复）全部保留，故障注入现同样覆盖 wireless RPC。
+  本检出未运行套件；按任务要求未执行 node --check / py_compile / 测试。
+
 ## Sakura MD3 2.2.1-r1 — 概述页回归 MD3 设计系统 / 2026-11-04
 
 - 应用户反馈，2.2.0 的荧光绿/石墨仪表盘回改为与 `sakura.css` 一致的 MD3 角色：概述页使用同一套
@@ -86,3 +118,9 @@ traffic counters are not speed-test results or guaranteed NSS offload accounting
 Sensitive live screenshots and deployment records remain in the private workspace
 `local-validation/sakura-deploy/`, not in this package. Public screenshots in this
 folder use fixture data only.
+
+Offline Wi-Fi client rows are built only from mocked `iwinfo.assoclist` results for
+AP/AP-WDS interfaces returned by `luci-rpc.getWirelessDevices`; host hints only
+decorate actively associated stations and never stand alone as online devices.
+The flow animation represents sampled WAN byte deltas and is not a speed test;
+NSS-offloaded traffic may not be counted by these counters.

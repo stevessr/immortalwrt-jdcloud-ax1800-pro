@@ -1,10 +1,12 @@
 {
  "luci-theme-sakura": {
-  "description": "Read Sakura overview system and interface statistics",
+  "description": "Read Sakura overview system, interface, flow and wireless statistics",
   "read": { "ubus": {
    "system": ["board", "info"],
    "network.interface": ["dump"],
-   "network.device": ["status"]
+   "network.device": ["status"],
+   "luci-rpc": ["getWirelessDevices", "getHostHints"],
+   "iwinfo": ["assoclist"]
   } }
  }
 }

@@ -83,6 +83,21 @@
 .sk-path-detail { margin:0; color:var(--md-on-surface-variant); font-size:12px; line-height:16px; overflow-wrap:anywhere; }
 .sk-path-link { position:relative; display:block; height:2px; background:var(--md-outline-variant); }
 .sk-path-link::after { content:''; position:absolute; right:0; top:-3px; width:8px; height:8px; border-radius:50%; background:var(--md-primary); }
+/* WAN 数据流动画：仅当采样速率为正且 WAN 在线时由 JS 加 sk-flow；RX 从网关流向路由器，TX 反向。 */
+.sk-path-link.sk-flow { overflow:visible; }
+.sk-packet { position:absolute; width:7px; height:7px; border-radius:50%; top:-2.5px; left:0; opacity:0; }
+.sk-packet-rx { background:var(--md-primary); }
+.sk-packet-tx { background:var(--md-tertiary); }
+.sk-flow-rx .sk-packet-rx { opacity:1; animation:sk-packet-forward 1.6s linear infinite; }
+.sk-flow-tx .sk-packet-tx { opacity:1; animation:sk-packet-reverse 1.6s linear infinite; }
+@keyframes sk-packet-forward { 0% { left:0; opacity:0; } 12% { opacity:1; } 88% { opacity:1; } 100% { left:calc(100% - 7px); opacity:0; } }
+@keyframes sk-packet-reverse { 0% { left:calc(100% - 7px); opacity:0; } 12% { opacity:1; } 88% { opacity:1; } 100% { left:0; opacity:0; } }
+/* 减少动效偏好下停用数据包动画，保留静态路径；此文件可在其他主题下加载，规则独立于 data-darkmode。 */
+@media (prefers-reduced-motion:reduce) {
+ .sk-flow .sk-packet { animation:none !important; opacity:0 !important; }
+}
+.sk-path-flow-note { margin-top:12px !important; font-size:12px; line-height:16px; }
+.sk-wifi-card .sk-client-list { display:grid; gap:8px 24px; }
 .sk-path-branches { display:grid; gap:8px; min-width:0; }
 .sk-path-branch-title { margin-bottom:2px; color:var(--md-on-surface-variant); font-size:12px; line-height:16px; font-weight:500; letter-spacing:0; text-transform:none; }
 .sk-path-branches .sk-path-node { padding:12px 16px; }
@@ -166,6 +181,12 @@
  .sk-dashboard .sk-path { grid-template-columns:minmax(0,1fr); gap:0; }
  .sk-dashboard .sk-path > .sk-path-link { width:2px; height:18px; justify-self:center; background:var(--md-outline-variant); }
  .sk-dashboard .sk-path > .sk-path-link::after { top:auto; right:-2px; bottom:0; }
+ .sk-dashboard .sk-path > .sk-flow { width:2px; height:18px; }
+ .sk-dashboard .sk-flow .sk-packet { left:50%; width:7px; top:0; margin-left:-3.5px; }
+ .sk-dashboard .sk-flow-rx .sk-packet-rx { animation-name:sk-packet-forward-vertical; }
+ .sk-dashboard .sk-flow-tx .sk-packet-tx { animation-name:sk-packet-reverse-vertical; }
+ @keyframes sk-packet-forward-vertical { 0% { top:0; opacity:0; } 12% { opacity:1; } 88% { opacity:1; } 100% { top:calc(100% - 7px); opacity:0; } }
+ @keyframes sk-packet-reverse-vertical { 0% { top:calc(100% - 7px); opacity:0; } 12% { opacity:1; } 88% { opacity:1; } 100% { top:0; opacity:0; } }
  .sk-dashboard .sk-path > :nth-child(4) { grid-column:auto; grid-row:auto; width:2px; height:18px; }
  .sk-dashboard .sk-path > :nth-child(5) { grid-column:auto; grid-row:auto; }
  .sk-dashboard .sk-store-row { grid-template-columns:minmax(70px,1fr) minmax(70px,1.4fr); gap:7px 12px; }

@@ -7,6 +7,9 @@ const board = rpc.declare({ object: 'system', method: 'board', reject: true });
 const info = rpc.declare({ object: 'system', method: 'info', reject: true });
 const interfaces = rpc.declare({ object: 'network.interface', method: 'dump', reject: true });
 const device = rpc.declare({ object: 'network.device', method: 'status', params: ['name'], reject: true });
+const wirelessDevs = rpc.declare({ object: 'luci-rpc', method: 'getWirelessDevices', reject: true });
+const hostHints = rpc.declare({ object: 'luci-rpc', method: 'getHostHints', reject: true });
+const assoclist = rpc.declare({ object: 'iwinfo', method: 'assoclist', params: ['device'], reject: true, expect: { results: [] } });
 const dash = '—';
 
 function bytes(n) {
@@ -19,6 +22,7 @@ function percent(part, whole) {
 	return Number.isFinite(part) && Number.isFinite(whole) && whole > 0 ? Math.min(100, Math.max(0, Math.round(part / whole * 100))) : null;
 }
 function kib(n) { return Number.isFinite(n) ? n * 1024 : null; }
+function normMac(s) { return typeof s === 'string' ? s.trim().toUpperCase() : ''; }
 function duration(n) {
 	if (!Number.isFinite(n)) return dash;
 	return Math.floor(n / 86400) + ' 天 ' + Math.floor(n % 86400 / 3600) + ' 小时 ' + Math.floor(n % 3600 / 60) + ' 分';
@@ -124,12 +128,55 @@ return view.extend({
 			try { stats = (await device(wan.l3_device)).statistics; if(!stats) errors.push('流量统计'); }
 			catch(e) { errors.push('流量统计'); }
 		}
-		return { board:values[0], info:values[1], list, interfacesOK:!!values[2], wan, stats, errors, time:performance.now() };
+		/* Wi-Fi 接入点与当前关联终端：luci-rpc.getWirelessDevices 给出 interfaces[].ifname/config，
+		   仅对 AP/AP-WDS 调 iwinfo.assoclist 取当前在线终端；getHostHints 仅补充已知名称/IP。 */
+		let wifi = { ok:null, aps:[], clients:[] };
+		try {
+			const radios = await wirelessDevs();
+			if(radios && typeof radios === 'object') {
+				for(const radio of Object.values(radios)) {
+					for(const iface of Array.isArray(radio?.interfaces) ? radio.interfaces : []) {
+						const ifname = typeof iface?.ifname === 'string' && iface.ifname ? iface.ifname : null;
+						const config = iface?.config && typeof iface.config === 'object' ? iface.config : {};
+						const mode = (typeof config.mode === 'string' ? config.mode : '').toLowerCase();
+						if(mode !== 'ap' && mode !== 'ap-wds') continue;
+						const networks = Array.isArray(config.network) ? config.network.filter(n => typeof n === 'string' && n) : (typeof config.network === 'string' && config.network ? config.network.split(/\s+/) : []);
+						wifi.aps.push({ ifname, ssid: typeof config.ssid === 'string' ? config.ssid : null, networks });
+					}
+				}
+			}
+		}
+		catch(e) { wifi.ok = false; errors.push('无线接口'); }
+		let hints = null;
+		try { hints = await hostHints(); } catch(e) { /* Optional metadata; active MACs remain available. */ }
+		for(const ap of wifi.aps) {
+			if(!ap.ifname) { ap.state = 'unknown'; continue; }
+			try {
+				const stations = await assoclist(ap.ifname);
+				if(!Array.isArray(stations)) { ap.state = 'unknown'; errors.push('无线终端'); continue; }
+				ap.state = 'ok';
+				for(const station of stations) {
+					const mac = normMac(station?.mac);
+					if(!mac) continue;
+					const hint = hints && typeof hints === 'object' ? (hints[mac] || hints[mac.toLowerCase()]) : null;
+					wifi.clients.push({
+						mac, ap,
+						ssid: ap.ssid,
+						ifname: ap.ifname,
+						networks: ap.networks,
+						name: hint && typeof hint.name === 'string' && hint.name ? hint.name : null,
+						ip: hint && Array.isArray(hint.ipaddrs) && hint.ipaddrs.length ? String(hint.ipaddrs[0]) : (hint && Array.isArray(hint.ip6addrs) && hint.ip6addrs.length ? String(hint.ip6addrs[0]) : null)
+					});
+				}
+			}
+			catch(e) { ap.state = 'unknown'; errors.push('无线终端'); }
+		}
+		return { board:values[0], info:values[1], list, interfacesOK:!!values[2], wan, stats, wifi, errors, time:performance.now() };
 	},
 	load() { return this.snapshot(); },
 	render(data) {
 		if(!document.getElementById('sakura-overview-style'))
-			document.head.appendChild(E('link',{'id':'sakura-overview-style',rel:'stylesheet',href:L.resource('view/sakura/overview.css')+'?v=2.2.1'}));
+			document.head.appendChild(E('link',{'id':'sakura-overview-style',rel:'stylesheet',href:L.resource('view/sakura/overview.css')+'?v=2.2.2'}));
 		this.samples=[]; this.previous=null;
 		this.root=E('div', { 'class':'sk-dashboard' });
 		this.paint(data);
@@ -148,7 +195,7 @@ return view.extend({
 		const cacheBytes = cacheRaw !== null && availBytes !== null ? Math.min(cacheRaw, availBytes) : cacheRaw;
 		const freeBytes = availBytes !== null && cacheBytes !== null ? Math.max(0, availBytes - cacheBytes) : null;
 		const stats=data.stats, name=data.wan?.l3_device;
-		let rates=null;
+		let rates=null, flow=null;
 		if(stats && Number.isFinite(stats.rx_bytes) && Number.isFinite(stats.tx_bytes)) {
 			const now={name,time:data.time,rx:stats.rx_bytes,tx:stats.tx_bytes};
 			const prev=this.previous, dt=prev ? (now.time-prev.time)/1000 : 0;
@@ -157,6 +204,9 @@ return view.extend({
 				if(this.samples.length>60)this.samples.shift();
 			} else this.samples=[];
 			this.previous=now;
+			/* 动画仅代表实测流量：WAN 在线且有非零速率时才移动，方向 RX=网关→路由器、TX=路由器→网关 */
+			flow = (data.wan?.up && rates && (rates.rx>0 || rates.tx>0))
+				? { rx:rates.rx>0, tx:rates.tx>0 } : null;
 		} else { this.previous=null; this.samples=[]; }
 		const wan=data.wan;
 		const uplinks = wan ? data.list.filter(i=>i.l3_device && i.l3_device===wan.l3_device && i.up) : [];
@@ -204,7 +254,12 @@ return view.extend({
 		const loadValues = Array.isArray(s.load) ? s.load.map(v=>(v/65536).toFixed(2)) : null;
 		const memoryState = availPct===null ? 'unknown' : availPct<10 ? 'error' : availPct<25 ? 'warn' : 'ok';
 		const linkState = !data.interfacesOK || !wan ? 'unknown' : wan.up ? 'ok' : 'error';
+		const wanConnected = data.interfacesOK && !!wan && wan.up;
+		const wifi = data.wifi;
+		const wifiOK = wifi.ok !== false;
+		const wifiPartial = wifi.aps.some(ap => ap.state === 'unknown');
 		const storageState = rootPct===null ? 'unknown' : rootPct>=95 ? 'error' : rootPct>=85 ? 'warn' : 'ok';
+		const wanFlowLegend = wanConnected ? (flow ? '当前有数据流动' : (rates ? '当前采样速率为 0，无数据流动' : '等待连续两次有效采样')) : 'WAN 未连接，无数据流动';
 		root.appendChild(E('div',{'class':'sk-metrics'},[
 			metricCard('上行流量',rates?'↓ '+bytes(rates.rx)+'/s':dash,name?(rates?'↑ '+bytes(rates.tx)+'/s · '+name:'等待连续采样 · '+name):'WAN 接口不可用',linkState),
 			metricCard('系统负载',loadValues?loadValues[0]:dash,'1 / 5 / 15 分钟 · '+(loadValues?loadValues.join(' / '):dash),'normal'),
@@ -229,7 +284,8 @@ return view.extend({
 		else pathBranches.push(E('p',{'class':'sk-muted'},'未发现其他逻辑接口'));
 		const networkPath=E('div',{'class':'sk-path'},[
 			pathNode('上游 / 默认网关',gatewayTitle,gatewayDetail||'上行接口详情不可用',!data.interfacesOK||!wan?'unknown':wan.up?'ok':'error'),
-			E('span',{'class':'sk-path-link','aria-hidden':'true'}),
+			E('span',{'class':'sk-path-link'+(flow?' sk-flow'+(flow.rx?' sk-flow-rx':'')+(flow.tx?' sk-flow-tx':''):'') ,'aria-hidden':'true'},
+				flow ? [E('span',{'class':'sk-packet sk-packet-rx'}),E('span',{'class':'sk-packet sk-packet-tx'})] : []),
 			pathNode('当前路由器',b.hostname||'路由器',routerDetail||'设备详情不可用',data.board?'ok':'unknown'),
 			E('span',{'class':'sk-path-link','aria-hidden':'true'}),
 			E('div',{'class':'sk-path-branches'},pathBranches)
@@ -238,7 +294,8 @@ return view.extend({
 		const grid=E('div',{'class':'sk-grid'});
 		grid.appendChild(card('网络路径',[
 			E('p',{'class':'sk-muted sk-path-caption'},'逻辑接口关系 · 不表示互联网可达'),
-			networkPath
+			networkPath,
+			E('p',{'class':'sk-muted sk-path-flow-note'+(flow?'':' sk-path-flow-idle')}, wanFlowLegend)
 		],'sk-span-4 sk-path-card'));
 
 		const memSegments=[];
@@ -269,7 +326,7 @@ return view.extend({
 			]),
 			chartWrap,
 			E('p',{'class':'sk-muted sk-note'},!rates?'等待连续两次有效采样；接口切换、计数器重置或读取失败会重新采样。':'每 5 秒采样 · 纵轴上限自适应 · 窗口峰值 '+(peak?'↓ '+bytes(peak[0])+'/s · ↑ '+bytes(peak[1])+'/s':dash)+' · 非测速结果'),
-			details([['累计接收',bytes(stats?.rx_bytes)],['累计发送',bytes(stats?.tx_bytes)]])
+			details([['累计接收',bytes(stats?.rx_bytes)],['累计发送',bytes(stats?.tx_bytes)],['数据流动',wanFlowLegend]])
 		],'sk-span-2 sk-traffic-card'));
 
 		grid.appendChild(card('上行连接',[
@@ -283,6 +340,25 @@ return view.extend({
 		if(tmpUsed!==null || tmpTotal!==null) storeRows.push(storageRow('/tmp','tmpfs',tmpUsed,tmpFree,tmpTotal));
 		if(swapTotal!==null && swapTotal>0) storeRows.push(storageRow('交换区','swap',swapTotal-(swapFree||0),swapFree,swapTotal));
 		grid.appendChild(card('存储',storeRows.length?storeRows:[E('p',{},'存储数据暂时不可用')],'sk-span-2'));
+
+		/* 已连接无线终端：仅显示 iwinfo.assoclist 当前返回的 AP/AP-WDS 关联结果；
+		   主机提示只补充已知名称/IP，不将租约条目当作在线设备；无 AP / 无终端与数据不可用区分展示。 */
+		const wifiRows=[];
+		if(!wifiOK) wifiRows.push(E('p',{'class':'sk-muted'},'无线数据暂时不可用（未安装无线组件或读取失败）。'));
+		else if(wifiPartial) wifiRows.push(E('p',{'class':'sk-muted'},'部分接入点的终端列表不可用，已显示可读取部分。'));
+		if(wifiOK && wifi.clients.length) {
+			wifiRows.push(E('div',{'class':'sk-client-list'},wifi.clients.map(c=>{
+				const hint = [c.name,c.ip].filter(Boolean).join(' · ');
+				return details([
+					[E('span',{'class':'sk-iface'},[E('span',{'class':'sk-dot sk-dot-up','aria-hidden':'true'}),c.mac]),[c.ssid,c.ifname].filter(Boolean).join(' · ')||'已关联'],
+					['名称 / 地址',hint||null],
+					['逻辑网络',c.networks.join(' / ')||null]
+				]);
+			})));
+		}
+		else if(wifiOK && !wifi.aps.length) wifiRows.push(E('p',{'class':'sk-muted'},'未配置无线接入点。'));
+		else if(wifiOK && wifi.aps.length) wifiRows.push(E('p',{'class':'sk-muted'},'当前无已关联的无线终端。'));
+		grid.appendChild(card('已连接无线终端',wifiRows,'sk-span-2 sk-wifi-card'));
 
 		grid.appendChild(card('网络接口',data.interfacesOK ? data.list.filter(i=>i.interface!=='loopback').map(i=>details([
 			[E('span',{'class':'sk-iface'},[E('span',{'class':'sk-dot sk-dot-'+(i.up?'up':'down'),'aria-hidden':'true'}),i.interface]),(i.up?'已连接':'未连接')+' · '+(i.l3_device||i.device||dash)],
