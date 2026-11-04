@@ -1,5 +1,16 @@
 # Validation
 
+## Sakura MD3 2.2.0-r1 — Vantage 风格概述仪表盘 / 2026-11-04
+
+- 概述页改成深石墨 / 荧光绿仪表盘：六项真实运行指标、默认网关 → 本机 → 其他逻辑接口路径、卡片式流量/接口/存储区块；保留原有健康判定、内存组成条和流量曲线。
+- 指标仅取现有 `system.board`、`system.info`、`network.interface.dump` 与 `network.device.status`：系统负载保持为 load average（不是 CPU 使用率），当前数据不提供无线客户端/信号或完整物理拓扑，故不添加虚构数据。
+- 响应式布局：1440 px 六列指标、1024 px 三列、390 px 两列；更窄页面单列卡片，网络路径转为纵向逻辑连接。
+- 本地 Chromium 预览（真实 overview.js / overview.css，stub `E` + 固定 RPC fixture）：1440 浅/深、1024 浅/深、390 浅/深均渲染 6 指标、4 健康项和网关/路由器/接口节点；两条图表线及面积正常，无 JS 异常、无横向溢出。故障态全部置空为「—」、4 个状态项未知、黄色部分故障徽标；恢复后指标回到 50% 可用。
+- `node --check overview.js` 与两个 Python 文件的 `py_compile` 通过。标准离线 `tests/browser.py` 未运行：本检出缺少 `staging_dir/host/bin/ucode`，因此本次本地预览不等同真实 LuCI 模板集成或真机验证。
+- SHA-256（本地源码）：overview.js `a1e3c166bd325676527fb6c86aa3b2d0620f4d8318d3cbe05571a12e51cae86c`；overview.css `1c633f1c1dc8f8cf6d154ac84aef4c66b837dc023107db7976ae57293e5128ad`。
+- `PKG_VERSION` 已升至 `2.2.0`；未构建 APK。**本轮未更新路由器**：SSH 到 `192.168.1.1` 返回 `No route to host`，LuCI HTTP 请求超时（HTTP 000；现有路由经 `172.22.41.31`，下一跳探测无响应）；未对设备作任何更改，设备当前实际版本无法核验。
+- 私有截图证据：工作区 `local-validation/sakura-deploy/`（`preview-2.2-*.png`）。
+
 ## Sakura MD3 2.1.0-r1 — 概述页可视化升级 / 2026-11-04
 
 - 参考 luci-theme-vantage 的信息层级重写 `view/sakura/overview.js` 与 `overview.css`：
@@ -43,8 +54,8 @@
 ## Test boundaries
 
 Offline browser tests use real LuCI templates/modules with explicit RPC fixtures.
-Four viewport/color combinations verify menu keyboard behavior, login submission,
-form validation, metric values, traffic plots, and partial failure/recovery.
+Six viewport/color combinations (1440, 1024, and 390 px in light and dark modes) cover menu keyboard behavior, login submission,
+form validation, dashboard metrics/path, traffic plots, and partial failure/recovery.
 Live checks use the router's real RPC data but do not perform configuration
 save/apply or validate a supplied password. CPU load is not CPU usage percentage;
 traffic counters are not speed-test results or guaranteed NSS offload accounting.

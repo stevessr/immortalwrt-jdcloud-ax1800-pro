@@ -4,9 +4,9 @@
 
 - MD3 tonal surface / primary / container 配色角色，明暗模式、圆角卡片、胶囊按钮、描边输入框。
 - 独立首页 `/cgi-bin/luci/admin/sakura`，优先于原生状态页；原生概述保留。
-- 真实 system / network ubus 数据：健康状态条（上行连接 / 内存 / 存储 / 交换区，含结论与原因）、运行时间、
-  内存组合条（已用 / 缓存 / 空闲）、1/5/15 分钟负载、WAN/WAN6、接口地址与存储条形（/、/tmp、交换区）。
-- WAN 流量图每 5 秒采样、纵轴上限自适应并标注窗口峰值；断线、计数器重置和接口切换重新采样。
+- 真实 system / network ubus 数据驱动的状态条与 Vantage 风格仪表盘：六项运行指标、默认网关 → 路由器 → 逻辑接口路径、接口状态。
+- 内存组合条（已用 / 缓存 / 空闲）、/ /tmp /交换区用量条、WAN 流量面积图（每 5 秒采样、自适应纵轴、窗口峰值）。
+- 展示真实系统负载均值（不是 CPU 使用率）；当前接口未提供 Wi-Fi 客户端/信号和物理拓扑数据，因此不生成相应假指标。
 - 读取失败显示缺失和重试提示，不把未知值伪装成零；接口连接不等于互联网可达。
 - 概述仅申请只读 ACL，不写配置；独立 scoped CSS 不依赖当前主题。
 - 无外部字体、CDN、遥测或图表库；桌面与手机、键盘菜单、减少动效。
@@ -19,7 +19,7 @@
 make package/custom/luci-theme-sakura/compile CONFIG_PACKAGE_luci-theme-sakura=m V=s
 ```
 
-产物：`bin/packages/<arch>/base/luci-theme-sakura-2.1.0-r1.apk`。
+产物：`bin/packages/<arch>/base/luci-theme-sakura-2.2.0-r1.apk`。
 安装须使用与设备匹配的包，并验证签名；不要全局关闭签名验证。
 安装后选择「系统 → 系统 → 语言和界面 → Sakura」。
 新增 ACL 后需要重新加载 rpcd / 重新登录，以获得对应的只读权限。
@@ -44,9 +44,9 @@ python package/custom/luci-theme-sakura/tests/registration.py
 ```
 
 测试需 `staging_dir/host/bin/ucode` 和 Chromium（可用 `CHROMIUM` 指定）。
-四组合：1440 / 390 px × 浅色 / 深色，使用真实 LuCI 模板、JS 模块，
-固定 system/menu/ubus 数据；覆盖原生表单、菜单、登录提交、独立概述数值、
-流量采样、读取故障与恢复，无横向溢出和 JS 异常。
+六组合：1440 / 1024 / 390 px × 浅色 / 深色，使用真实 LuCI 模板、JS 模块，
+固定 system/menu/ubus 数据；覆盖原生表单、菜单、登录提交、六项指标、逻辑网络路径、
+内存与存储、流量采样、读取故障与恢复，无横向溢出和 JS 异常。
 `SAKURA_PACKAGE_ROOT` 可指定解包目录，`SAKURA_TEST_OUTPUT` 指定截图目录。
 该离线测试不等同设备验证；实际部署记录见 `docs/VALIDATION.md`。
 

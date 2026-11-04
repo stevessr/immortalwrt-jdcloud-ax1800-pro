@@ -58,6 +58,20 @@ function healthCell(check) {
 		E('div', { 'class': 'sk-h-body' }, [E('b', {}, check.label), E('p', { 'class': 'sk-muted' }, check.detail || dash)])
 	]);
 }
+function metricCard(label, value, detail, state) {
+	return E('section', { 'class': 'sk-metric sk-metric-' + (state || 'unknown') }, [
+		E('div', { 'class': 'sk-metric-heading' }, [E('span', { 'class': 'sk-metric-led', 'aria-hidden': 'true' }), label]),
+		E('strong', { 'class': 'sk-metric-value' }, value || dash),
+		E('p', { 'class': 'sk-metric-detail sk-muted' }, detail || dash)
+	]);
+}
+function pathNode(label, title, detail, state) {
+	return E('div', { 'class': 'sk-path-node sk-path-' + (state || 'unknown') }, [
+		E('div', { 'class': 'sk-path-label' }, label),
+		E('strong', { 'class': 'sk-path-title' }, title || dash),
+		E('p', { 'class': 'sk-path-detail' }, detail || dash)
+	]);
+}
 function verdictOf(checks) {
 	if (checks.some(c => c.state === 'error')) return ['error', '存在异常项'];
 	if (checks.some(c => c.state === 'warn')) return ['warn', '有需要注意的项'];
@@ -115,7 +129,7 @@ return view.extend({
 	load() { return this.snapshot(); },
 	render(data) {
 		if(!document.getElementById('sakura-overview-style'))
-			document.head.appendChild(E('link',{id:'sakura-overview-style',rel:'stylesheet',href:L.resource('view/sakura/overview.css')+'?v=2.1.0'}));
+			document.head.appendChild(E('link',{id:'sakura-overview-style',rel:'stylesheet',href:L.resource('view/sakura/overview.css')+'?v=2.2.0'}));
 		this.samples=[]; this.previous=null;
 		this.root=E('div', { 'class':'sk-dashboard' });
 		this.paint(data);
@@ -174,28 +188,65 @@ return view.extend({
 		const root=E('div');
 		root.appendChild(E('div',{'class':'sk-hero'},[
 			E('div',{},[
-				E('div',{'class':'sk-eyebrow'},'SAKURA · CONTROL CENTER'),
+				E('div',{'class':'sk-eyebrow'},'SAKURA · NETWORK OPERATIONS'),
 				E('h2',{},'网络概述'),
 				E('p',{'class':'sk-verdict sk-v-'+verdict[0]},[E('span',{'class':'sk-h-icon','aria-hidden':'true'},healthIcons[verdict[0]]||healthIcons.unknown),verdict[1]]),
-				E('p',{'class':'sk-muted'},(b.hostname || '路由器')+' · 您的网络，一目了然')
+				E('p',{'class':'sk-muted'},(b.hostname || '路由器')+' · 实时状态与逻辑网络路径')
 			]),
-			E('span',{'class':'sk-chip','role':'status'},data.errors.length?'部分数据不可用':'已更新 '+new Date().toLocaleTimeString())
+			E('span',{'class':'sk-chip'+(data.errors.length?' sk-chip-warn':' sk-chip-ok'),'role':'status'},data.errors.length?'部分数据不可用':'已更新 '+new Date().toLocaleTimeString())
 		]));
 		if(data.errors.length)root.appendChild(E('div',{'class':'sk-error','role':'status'},'暂时无法读取：'+data.errors.join('、')+'。每 5 秒自动重试；缺失数据不会显示为 0。'));
 		root.appendChild(E('div',{'class':'sk-health'},checks.map(healthCell)));
 
+		const activeInterfaces = data.interfacesOK ? data.list.filter(i=>i.interface!=='loopback') : [];
+		const connectedInterfaces = activeInterfaces.filter(i=>i.up);
+		const downstream = activeInterfaces.filter(i=>i.interface!==wan?.interface && !(wan?.l3_device && i.l3_device===wan.l3_device));
+		const loadValues = Array.isArray(s.load) ? s.load.map(v=>(v/65536).toFixed(2)) : null;
+		const memoryState = availPct===null ? 'unknown' : availPct<10 ? 'error' : availPct<25 ? 'warn' : 'ok';
+		const linkState = !data.interfacesOK || !wan ? 'unknown' : wan.up ? 'ok' : 'error';
+		const storageState = rootPct===null ? 'unknown' : rootPct>=95 ? 'error' : rootPct>=85 ? 'warn' : 'ok';
+		root.appendChild(E('div',{'class':'sk-metrics'},[
+			metricCard('上行流量',rates?'↓ '+bytes(rates.rx)+'/s':dash,name?(rates?'↑ '+bytes(rates.tx)+'/s · '+name:'等待连续采样 · '+name):'WAN 接口不可用',linkState),
+			metricCard('系统负载',loadValues?loadValues[0]:dash,'1 / 5 / 15 分钟 · '+(loadValues?loadValues.join(' / '):dash),'normal'),
+			metricCard('内存',availPct===null?dash:availPct+'% 可用',bytes(availBytes)+' / '+bytes(mem.total)+' · 已用 '+bytes(usedBytes),memoryState),
+			metricCard('逻辑接口',data.interfacesOK?connectedInterfaces.length+' / '+activeInterfaces.length:dash,data.interfacesOK?(connectedInterfaces.map(i=>i.interface).join(' · ')||'当前无已连接接口'):'接口数据不可用',data.interfacesOK?(connectedInterfaces.length?'ok':'warn'):'unknown'),
+			metricCard('存储',rootPct===null?dash:rootPct+'% 已用',bytes(rootUsed)+' / '+bytes(rootTotal)+' · 空闲 '+bytes(rootFree),storageState),
+			metricCard('运行时间',Number.isFinite(s.uptime)?Math.floor(s.uptime/3600)+' h':dash,duration(s.uptime),'normal')
+		]));
+
+		const defaultRoute = wan?.route?.find(r=>r.mask===0) || null;
+		const gatewayTitle = defaultRoute?.nexthop || (defaultRoute?'默认路由已设置':'未发现默认路由');
+		const lanInterface = downstream.find(i=>i.interface==='lan') || downstream.find(i=>i.up) || downstream[0];
+		const lanAddresses = lanInterface ? [...(lanInterface['ipv4-address']||[]),...(lanInterface['ipv6-address']||[])].map(a=>a.address+'/'+a.mask).join(', ') : '';
+		const gatewayDetail = [wan?.proto,wan?.l3_device,firstAddr?'WAN '+firstAddr:null].filter(Boolean).join(' · ');
+		const routerDetail = [b.model||b.board_name,lanAddresses?'LAN '+lanAddresses:null,Number.isFinite(s.uptime)?duration(s.uptime):null].filter(Boolean).join(' · ');
+		const pathBranches = [E('div',{'class':'sk-path-branch-title'},'其他逻辑接口')];
+		if(!data.interfacesOK) pathBranches.push(E('p',{'class':'sk-muted'},'接口数据暂不可用'));
+		else if(downstream.length) downstream.forEach(i=>{
+			const ifaceAddresses=[...(i['ipv4-address']||[]),...(i['ipv6-address']||[])].map(a=>a.address+'/'+a.mask).join(', ');
+			pathBranches.push(pathNode(i.interface,i.up?'已连接':'未连接',[i.l3_device||i.device,ifaceAddresses].filter(Boolean).join(' · '),i.up?'ok':'error'));
+		});
+		else pathBranches.push(E('p',{'class':'sk-muted'},'未发现其他逻辑接口'));
+		const networkPath=E('div',{'class':'sk-path'},[
+			pathNode('上游 / 默认网关',gatewayTitle,gatewayDetail||'上行接口详情不可用',!data.interfacesOK||!wan?'unknown':wan.up?'ok':'error'),
+			E('span',{'class':'sk-path-link','aria-hidden':'true'}),
+			pathNode('当前路由器',b.hostname||'路由器',routerDetail||'设备详情不可用',data.board?'ok':'unknown'),
+			E('span',{'class':'sk-path-link','aria-hidden':'true'}),
+			E('div',{'class':'sk-path-branches'},pathBranches)
+		]);
+
 		const grid=E('div',{'class':'sk-grid'});
-		grid.appendChild(card('路由器',[
-			E('p',{'class':'sk-number'},b.hostname || dash), E('p',{},b.model || dash), E('p',{'class':'sk-muted'},b.release?.description || dash)
-		],'sk-primary'));
-		grid.appendChild(card('运行时间',[E('p',{'class':'sk-number'},Number.isFinite(s.uptime)?Math.floor(s.uptime/3600)+' h':dash),E('p',{'class':'sk-muted'},duration(s.uptime))]));
+		grid.appendChild(card('网络路径',[
+			E('p',{'class':'sk-muted sk-path-caption'},'逻辑接口关系 · 不表示互联网可达'),
+			networkPath
+		],'sk-span-4 sk-path-card'));
 
 		const memSegments=[];
 		if(Number.isFinite(mem.total) && mem.total>0) {
 			if(usedBytes!==null) memSegments.push({ cls:'sk-seg-used', width:usedBytes/mem.total*100 });
 			if(cacheBytes!==null && cacheBytes>0) memSegments.push({ cls:'sk-seg-cache', width:cacheBytes/mem.total*100 });
 		}
-		grid.appendChild(card('内存',[
+		grid.appendChild(card('内存组成',[
 			E('div',{'class':'sk-mem-head'},[
 				E('p',{'class':'sk-number sk-mem-pct'}, availPct===null ? [dash] : [availPct+'%',E('span',{'class':'sk-unit'},' 可用')]),
 				E('p',{'class':'sk-muted'},bytes(usedBytes)+' / '+bytes(mem.total))
@@ -206,9 +257,7 @@ return view.extend({
 				swatch('sk-sw-cache','缓存',cacheBytes===null?null:bytes(cacheBytes)),
 				swatch('sk-sw-free','空闲',freeBytes===null?null:bytes(freeBytes))
 			])
-		]));
-
-		grid.appendChild(card('系统负载',[E('p',{'class':'sk-number'},Array.isArray(s.load)?(s.load[0]/65536).toFixed(2):dash),E('p',{'class':'sk-muted'},'1 / 5 / 15 分钟 · '+(Array.isArray(s.load)?s.load.map(v=>(v/65536).toFixed(2)).join(' / '):dash))]));
+		],'sk-span-2'));
 
 		const chartWrap=E('div',{'class':'sk-chart-wrap'},[chart(this.samples,chartTop)]);
 		if(chartTop!==null) chartWrap.appendChild(E('span',{'class':'sk-chart-max'},bytes(chartTop)+'/s'));
@@ -221,7 +270,7 @@ return view.extend({
 			chartWrap,
 			E('p',{'class':'sk-muted sk-note'},!rates?'等待连续两次有效采样；接口切换、计数器重置或读取失败会重新采样。':'每 5 秒采样 · 纵轴上限自适应 · 窗口峰值 '+(peak?'↓ '+bytes(peak[0])+'/s · ↑ '+bytes(peak[1])+'/s':dash)+' · 非测速结果'),
 			details([['累计接收',bytes(stats?.rx_bytes)],['累计发送',bytes(stats?.tx_bytes)]])
-		],'sk-span-2'));
+		],'sk-span-2 sk-traffic-card'));
 
 		grid.appendChild(card('上行连接',[
 			details([['接口状态',!data.interfacesOK?'读取失败':wan?(wan.up?'接口已连接':'接口未连接'):'未发现 WAN'],['逻辑接口',uplinks.map(i=>i.interface).join(' / ') || wan?.interface],['协议',wan?.proto],['IPv4',addresses('ipv4-address')],['IPv6',addresses('ipv6-address')],['DNS',dns],['连接时长',duration(wan?.uptime)]]),
