@@ -29,13 +29,13 @@ config_foreach() {
 ''')
         (root / 'bin/uci').write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$UCI_LOG"\n')
         (root / 'bin/uci').chmod(0o755)
-        for service in ('openclash', 'passwall2', 'daed', 'mentohust',
-                        'zerotier', 'cloudflared', 'kcpufreq', 'sqm', 'nikki-rs'):
-            init = root / 'etc/init.d' / service
-            init.write_text('#!/bin/sh\nprintf "%s %s\\n" "${0##*/}" "$*" >> "$INIT_LOG"\n')
-            init.chmod(0o755)
         if legacy_sae_file:
             (root / 'etc/sakura/sae-password').write_text('legacy-password\n')
+        for service in ('openclash', 'nikki-rs', 'passwall2', 'daed', 'mentohust',
+                        'zerotier', 'cloudflared', 'kcpufreq', 'sqm'):
+            init = root / 'etc/init.d' / service
+            init.write_text('#!/bin/sh\necho called >> "$SERVICE_LOG"\n')
+            init.chmod(0o755)
         # Rewrite absolute paths solely in the test copy; never touch host /etc.
         test = source.replace('/lib/functions.sh', str(root / 'lib/functions.sh'))
         test = test.replace('/etc/', str(root / 'etc') + '/')
@@ -43,29 +43,16 @@ config_foreach() {
         script = root / 'test.sh'
         script.write_text(test)
         env = dict(os.environ, PATH=str(root / 'bin') + ':' + os.environ['PATH'],
-                   UCI_LOG=str(root / 'uci.log'), INIT_LOG=str(root / 'init.log'))
+                   UCI_LOG=str(root / 'uci.log'), SERVICE_LOG=str(root / 'service.log'))
         subprocess.run(['sh', str(script)], env=env, check=True)
         log = (root / 'uci.log').read_text()
-        init_log = (root / 'init.log').read_text().splitlines()
-        for service in ('openclash', 'passwall2', 'daed', 'mentohust',
-                        'zerotier', 'cloudflared', 'nikki-rs'):
-            assert f'{service} enable' in init_log
-            assert f'{service} disable' not in init_log
-        for service in ('kcpufreq', 'sqm'):
-            assert f'{service} disable' in init_log
-            assert f'{service} enable' not in init_log
-        assert all(line.split()[1] not in {'start', 'restart'} for line in init_log)
-        for default in (
-            'openclash.config.enable=0',
-            'nikki-rs.config.enabled=0',
-            'nikki-rs.config.boot_start=0',
-            'passwall2.@global[0].enabled=0',
-            'daed.config.enabled=0',
-            'mentohust.config.enable=0',
-            'zerotier.global.enabled=0',
-            'cloudflared.config.enabled=0',
-        ):
-            assert default in log
+        assert not (root / 'service.log').exists(), 'First boot must not enable/disable services'
+        blocked_keys = ('openclash.config.enable', 'nikki-rs.config.enabled',
+                        'nikki-rs.config.boot_start', 'passwall2.@global[0].enabled',
+                        'daed.config.enabled', 'mentohust.config.enable',
+                        'zerotier.global.enabled', 'cloudflared.config.enabled')
+        for command in log.splitlines():
+            assert not any(command.startswith('set ' + key + '=') for key in blocked_keys), command
         for iface in ('default_radio0', 'default_radio1'):
             assert f'wireless.{iface}.ssid=sakura' in log
             assert f'wireless.{iface}.encryption=none' in log
