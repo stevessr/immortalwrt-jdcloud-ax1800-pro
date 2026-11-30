@@ -3,7 +3,7 @@ name: AX1800 Pro - official ImmortalWrt plus NSS
 on:
   workflow_dispatch:
   push:
-    branches: [ax1800-pro-nss]
+    branches: [ax1800-pro-nss, 'integration/ax1800-nss-*']
 
 permissions:
   contents: read
@@ -54,7 +54,9 @@ jobs:
             ax1800-downloads-${{ runner.os }}-${{ hashFiles('ci/ax1800-pro/sources.lock.json', 'ci/ax1800-pro/config.seed') }}-
             ax1800-downloads-${{ runner.os }}-
       - name: Prepare pinned feeds and assert configuration
-        run: bash ci/ax1800-pro/prepare.sh 2>&1 | tee logs/prepare.log
+        run: |
+          set -o pipefail
+          bash ci/ax1800-pro/prepare.sh 2>&1 | tee logs/prepare.log
       - name: Test first-boot defaults and MentoHUST encoding
         run: |
           python3 ci/ax1800-pro/test-defaults.py
