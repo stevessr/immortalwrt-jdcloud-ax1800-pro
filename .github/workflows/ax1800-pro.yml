@@ -32,6 +32,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
+      - name: Validate additive NSS profile
+        run: python3 ci/ax1800-pro/test-profile-config.py
       - name: Prepare standard hosted runner
         run: |
           set -euxo pipefail
@@ -65,7 +67,6 @@ jobs:
           bash ci/ax1800-pro/prepare.sh 2>&1 | tee logs/prepare.log
       - name: Test first-boot defaults and MentoHUST encoding
         run: |
-          python3 ci/ax1800-pro/test-profile-config.py
           python3 ci/ax1800-pro/test-defaults.py
           python3 ci/ax1800-pro/test-ci-mtimes.py
           cc -std=gnu99 -Ifeeds/mentohust/mentohust/src \
@@ -164,6 +165,7 @@ jobs:
           key: ${{ steps.source-cache.outputs.cache-primary-key }}
       - name: Verify image, packages and actual BTF
         run: |
+          set -euo pipefail
           python3 ci/ax1800-pro/verify-config.py
           python3 ci/ax1800-pro/verify-image.py | tee logs/verification.log
       - name: Upload firmware and evidence
@@ -184,22 +186,3 @@ jobs:
             .config
           include-hidden-files: true
           retention-days: 14
-
-  qsdk-source-audit:
-    name: QSDK source inventory (read-only)
-    if: github.repository == 'stevessr/immortalwrt-jdcloud-ax1800-pro' && startsWith(github.ref, 'refs/heads/integration/ax1800-nss-')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - name: Query CodeLinaro refs and QSDK project catalog
-        run: python3 ci/ax1800-pro/audit-qsdk-sources.py
-      - name: Upload source inventory even on connection failures
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: qsdk-source-inventory-${{ github.sha }}
-          path: qsdk-source-inventory.json
-          if-no-files-found: error
