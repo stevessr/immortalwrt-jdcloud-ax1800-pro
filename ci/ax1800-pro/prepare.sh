@@ -37,7 +37,7 @@ for f in json.loads(Path('ci/ax1800-pro/sources.lock.json').read_text())['feeds'
     actual = subprocess.check_output(['git', '-C', 'feeds/' + f['name'], 'rev-parse', 'HEAD'], text=True).strip()
     assert actual == f['commit'], (f['name'], actual)
 PY
-cp ci/ax1800-pro/config.seed .config
+python3 ci/ax1800-pro/profile_config.py > .config
 # Local development may explicitly override the host LLVM prefix, never feed pins.
 if [[ -n ${LOCAL_LLVM_PREFIX:-} ]]; then
     sed -i "s|^CONFIG_BPF_TOOLCHAIN_HOST_PATH=.*|CONFIG_BPF_TOOLCHAIN_HOST_PATH=\"${LOCAL_LLVM_PREFIX}\"|" .config

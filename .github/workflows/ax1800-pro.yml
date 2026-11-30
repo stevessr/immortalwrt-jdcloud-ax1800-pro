@@ -15,9 +15,15 @@ concurrency:
 jobs:
   build:
     if: github.repository == 'stevessr/immortalwrt-jdcloud-ax1800-pro'
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: ${{ fromJSON(startsWith(github.ref, 'refs/heads/integration/ax1800-nss-') && '["baseline","extended"]' || '["baseline"]') }}
+    name: Firmware (${{ matrix.profile }})
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
+      NSS_FEATURE_PROFILE: ${{ matrix.profile }}
       CCACHE_DIR: /home/runner/.cache/ccache-ax1800
       CCACHE_MAXSIZE: 2G
     steps:
@@ -49,9 +55,9 @@ jobs:
           path: |
             dl
             /home/runner/.cache/ccache-ax1800
-          key: ax1800-downloads-${{ runner.os }}-${{ hashFiles('ci/ax1800-pro/sources.lock.json', 'ci/ax1800-pro/config.seed') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ax1800-downloads-${{ runner.os }}-${{ hashFiles('ci/ax1800-pro/sources.lock.json', 'ci/ax1800-pro/config.seed', 'ci/ax1800-pro/config.extended.seed', 'ci/ax1800-pro/profile_config.py') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            ax1800-downloads-${{ runner.os }}-${{ hashFiles('ci/ax1800-pro/sources.lock.json', 'ci/ax1800-pro/config.seed') }}-
+            ax1800-downloads-${{ runner.os }}-${{ hashFiles('ci/ax1800-pro/sources.lock.json', 'ci/ax1800-pro/config.seed', 'ci/ax1800-pro/config.extended.seed', 'ci/ax1800-pro/profile_config.py') }}-
             ax1800-downloads-${{ runner.os }}-
       - name: Prepare pinned feeds and assert configuration
         run: |
@@ -59,6 +65,7 @@ jobs:
           bash ci/ax1800-pro/prepare.sh 2>&1 | tee logs/prepare.log
       - name: Test first-boot defaults and MentoHUST encoding
         run: |
+          python3 ci/ax1800-pro/test-profile-config.py
           python3 ci/ax1800-pro/test-defaults.py
           python3 ci/ax1800-pro/test-ci-mtimes.py
           cc -std=gnu99 -Ifeeds/mentohust/mentohust/src \
@@ -77,7 +84,7 @@ jobs:
       - name: Compute exact compiler cache identities
         id: cache-keys
         run: |
-          echo 'toolchain=ax1800-toolchain-v2-ubuntu24-${{ hashFiles('tools/**', 'toolchain/**', 'include/**', 'config/**', 'scripts/**', 'target/linux/generic/**', 'target/linux/qualcommax/**', 'Config.in', 'rules.mk', 'ci/ax1800-pro/config.seed', 'ci/ax1800-pro/normalize-ci-mtimes.py') }}' >> "$GITHUB_OUTPUT"
+          echo 'toolchain=ax1800-toolchain-v2-ubuntu24-${{ hashFiles('tools/**', 'toolchain/**', 'include/**', 'config/**', 'scripts/**', 'target/linux/generic/**', 'target/linux/qualcommax/**', 'Config.in', 'rules.mk', 'ci/ax1800-pro/config.seed', 'ci/ax1800-pro/config.extended.seed', 'ci/ax1800-pro/profile_config.py', 'ci/ax1800-pro/normalize-ci-mtimes.py') }}-${{ matrix.profile }}' >> "$GITHUB_OUTPUT"
           echo 'rust=${{ hashFiles('feeds/packages/lang/rust/**') }}' >> "$GITHUB_OUTPUT"
       - name: Restore host tools and cross compiler
         id: toolchain-cache
@@ -162,7 +169,7 @@ jobs:
       - name: Upload firmware and evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ax1800-pro-${{ github.sha }}
+          name: ax1800-pro-${{ matrix.profile }}-${{ github.sha }}
           path: bin/targets/qualcommax/ipq60xx/
           if-no-files-found: error
           retention-days: 30
@@ -171,9 +178,28 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: build-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          name: build-logs-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             logs/
             .config
           include-hidden-files: true
           retention-days: 14
+
+  qsdk-source-audit:
+    name: QSDK source inventory (read-only)
+    if: github.repository == 'stevessr/immortalwrt-jdcloud-ax1800-pro' && startsWith(github.ref, 'refs/heads/integration/ax1800-nss-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Query CodeLinaro refs and QSDK project catalog
+        run: python3 ci/ax1800-pro/audit-qsdk-sources.py
+      - name: Upload source inventory even on connection failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: qsdk-source-inventory-${{ github.sha }}
+          path: qsdk-source-inventory.json
+          if-no-files-found: error

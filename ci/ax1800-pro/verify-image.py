@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tarfile
+from profile_config import effective_seed, profile_name, extra_packages
 
 out = Path('bin/targets/qualcommax/ipq60xx')
 images = list(out.glob('*jdcloud_re-ss-01-squashfs-sysupgrade.bin'))
@@ -15,7 +16,7 @@ evidence = out / 'evidence'
 evidence.mkdir(exist_ok=True)
 result = {'image': image.name, 'sha256': hashlib.sha256(image.read_bytes()).hexdigest(),
           'source_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
-          'status': 'build-verified-not-device-tested', 'partitions_written': ['0:HLOS', 'rootfs'],
+          'profile': profile_name(), 'status': 'build-verified-not-device-tested', 'partitions_written': ['0:HLOS', 'rootfs'],
           'gpt_changes': False}
 with tarfile.open(image) as tf:
     regular = [m for m in tf.getmembers() if m.isfile()]
@@ -48,10 +49,11 @@ manifests = list(out.glob('*jdcloud_re-ss-01*.manifest'))
 assert len(manifests) == 1, manifests
 installed = {line.split()[0] for line in manifests[0].read_text().splitlines() if line.strip()}
 available = {line[9:] for line in Path('tmp/.packageinfo').read_text().splitlines() if line.startswith('Package: ')}
-requested = {line[15:-2] for line in Path('ci/ax1800-pro/config.seed').read_text().splitlines()
+requested = {line[15:-2] for line in effective_seed().splitlines()
              if line.startswith('CONFIG_PACKAGE_') and line.endswith('=y')}
 required = requested & available
 assert not (required - installed), 'Missing packages: ' + repr(sorted(required - installed))
+assert extra_packages() <= installed, 'Missing experimental NSS packages: ' + repr(sorted(extra_packages() - installed))
 assert not (installed & {'firewall', 'iptables-zz-legacy', 'dnsmasq'}), installed
 result['verified_packages'] = sorted(required)
 assert {'mentohust', 'luci-app-mentohust'} <= installed, installed
@@ -79,6 +81,7 @@ assert '.BTF ' in sections, 'Missing actual vmlinux BTF section'
 (evidence / 'vmlinux-sections.txt').write_text(sections)
 shutil.copyfile(kconfig, evidence / 'kernel.config')
 shutil.copyfile('.config', evidence / 'build.config')
+(evidence / 'requested.config').write_text(effective_seed())
 shutil.copyfile('ci/ax1800-pro/sources.lock.json', evidence / 'sources.lock.json')
 shutil.copyfile('docs/ax1800-pro/nss-provenance.json', evidence / 'nss-provenance.json')
 roots = list(Path('build_dir').glob('target-*/root-qualcommax'))
