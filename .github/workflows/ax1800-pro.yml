@@ -97,10 +97,17 @@ jobs:
             staging_dir/host
             staging_dir/toolchain-*
           key: ${{ steps.cache-keys.outputs.toolchain }}
-      - name: Build host tools and cross compiler
+      - name: Build host tools
         run: |
           set -o pipefail
           make tools/install -j4 V=s 2>&1 | tee logs/tools.log
+      - name: Apply complete kernel patch stack before cross compiler
+        run: |
+          set -o pipefail
+          make target/linux/prepare -j1 V=s 2>&1 | tee logs/kernel-prepare.log
+      - name: Build cross compiler
+        run: |
+          set -o pipefail
           make toolchain/install -j4 V=s 2>&1 | tee logs/toolchain.log
       - name: Cache completed cross compiler
         if: steps.toolchain-cache.outputs.cache-hit != 'true'
