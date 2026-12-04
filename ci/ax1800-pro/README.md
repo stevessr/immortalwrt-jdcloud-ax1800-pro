@@ -2,8 +2,8 @@
 
 This is an official ImmortalWrt fork plus the separately documented NSS port.
 See `docs/ax1800-pro/NSS-PORT.md`. Only this device is a supported CI target.
-Linux is pinned to the official base's **6.18.55** with the donor's matching
-6.18 NSS adaptations. Package feeds and additional recipes are commit-pinned
+Linux tracks official master (**6.18.60** as of the 2026-11-24 merge) with the
+donor's matching 6.18 NSS adaptations. Package feeds and additional recipes are commit-pinned
 in `sources.lock.json`; no floating personal firmware tree is checked out.
 
 Run `bash ci/ax1800-pro/prepare.sh`, `make download -j8`, then `make -j4`.
@@ -39,8 +39,9 @@ Root's login shell is fish. `/bin/sh` stays ash for system scripts. Use
 
 OpenClash includes the hash-verified official Mihomo arm64 core; Nikki-RS
 includes its pinned clash-rs package. Passwall2 uses nftables, not legacy
-iptables. Proxy applications, MentoHUST, ZeroTier, cloudflared, SQM, `bottom` and
-`btop` are installed without accounts/tunnels. The first-boot defaults no
+iptables. Proxy applications, MentoHUST, ZeroTier, cloudflared, EasyTier (prebuilt core
+from `package/custom/easytier`, see `docs/ax1800-pro/EASYTIER.md`), SQM,
+`bottom` and `btop` are installed without accounts/tunnels. The first-boot defaults no
 longer force UCI enabled switches to zero or remove init autostart symlinks.
 Package defaults and later user choices are respected. Avoid running
 competing transparent proxy stacks simultaneously.

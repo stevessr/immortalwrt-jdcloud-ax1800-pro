@@ -1,17 +1,21 @@
 # Scoped NSS port (not a replacement of the official source tree)
 
-Base: official `immortalwrt/immortalwrt` master at
-`e695009c15c623f4f6a83376b505faaf7a4ae5b5`.
+Base: `immortalwrt/immortalwrt` master, merged at
+`73bc086a62b8a0a3d84dfea10f7b4fb12e2e7f5c` (2026-11-24, Linux 6.18.60).
+The NSS port itself was cut against `e695009c15c623f4f6a83376b505faaf7a4ae5b5`.
 Donor: `VIKINGYFY/immortalwrt` main at
-`f9b0ce7650fdcc7f4793256a3ae43c1132e2bc49`.
-Both use Linux 6.18.55. See `nss-provenance.json` for the imported paths.
+`f9b0ce7650fdcc7f4793256a3ae43c1132e2bc49` (Linux 6.18.55).
+See `nss-provenance.json` for the imported paths.
 
 The port includes the QSDK 13.1 NSS driver/ECM/dataplane/clients/SSDK,
 Linux 6.18 compatibility hooks and skb recycler, ath11k/mac80211 NSS
 patches and MU-EDCA hostapd interface, matching radio firmware,
 IPQ6018 clock/memory/DTS support and the RE-SS-01 board DTS.
 The conflicting upstream SSDK definition and two replaced IPQ6018
-reserved-memory/clock patches are removed. Upstream mac80211 metadata
+reserved-memory/clock patches (`0135`, `0145`) are removed. Upstream later
+added `0148` (CMN PLL clocks to GCC), which patches the same clock list as
+`0145`; it is dropped here as well, so keep all three out when merging
+upstream again. Upstream mac80211 metadata
 scanning and unrelated ath12k changes are retained.
 
 Not imported: donor CPU OPP/speed-bin unlocks or CPR voltage tuning,
