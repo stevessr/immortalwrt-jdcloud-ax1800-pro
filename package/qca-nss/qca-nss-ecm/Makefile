@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=qca-nss-ecm
-PKG_RELEASE:=10
+PKG_RELEASE:=11
 
 PKG_SOURCE_URL:=https://git.codelinaro.org/clo/qsdk/oss/lklm/qca-nss-ecm.git
 PKG_SOURCE_PROTO:=git
@@ -147,18 +147,27 @@ endif
 # NSS IPsec is intentionally disabled until the matching qualcommax client
 # package is available.
 ECM_PPPOE_ENABLE:=$(if $(CONFIG_PACKAGE_kmod-pppoe),y,n)
+ECM_PPP_ENABLE:=$(if $(CONFIG_PACKAGE_kmod-pppoe)$(CONFIG_PACKAGE_kmod-pptp)$(CONFIG_PACKAGE_kmod-pppol2tp),y,n)
+ECM_L2TP_PPTP_ENABLE:=$(if $(CONFIG_PACKAGE_kmod-pptp)$(CONFIG_PACKAGE_kmod-pppol2tp),y,n)
+ECM_GRE_ENABLE:=$(if $(CONFIG_PACKAGE_kmod-gre)$(CONFIG_PACKAGE_kmod-gre6)$(CONFIG_PACKAGE_kmod-pptp),y,n)
 
 ECM_MAKE_OPTS += \
 	ECM_INTERFACE_IPSEC_ENABLE=n \
 	ECM_INTERFACE_L2TPV2_ENABLE=$(if $(CONFIG_PACKAGE_kmod-pppol2tp),y,n) \
 	ECM_INTERFACE_PPPOE_ENABLE=$(ECM_PPPOE_ENABLE) \
-	ECM_INTERFACE_PPP_ENABLE=$(ECM_PPPOE_ENABLE) \
+	ECM_INTERFACE_PPP_ENABLE=$(ECM_PPP_ENABLE) \
+	ECM_INTERFACE_L2TPV2_PPTP_ENABLE=$(ECM_L2TP_PPTP_ENABLE) \
+	ECM_INTERFACE_GRE_ENABLE=$(ECM_GRE_ENABLE) \
 	ECM_INTERFACE_PPTP_ENABLE=$(if $(CONFIG_PACKAGE_kmod-pptp),y,n)
 
 ifneq ($(CONFIG_PACKAGE_kmod-gre)$(CONFIG_PACKAGE_kmod-gre6),)
 ECM_MAKE_OPTS += \
 	ECM_INTERFACE_GRE_TAP_ENABLE=y \
 	ECM_INTERFACE_GRE_TUN_ENABLE=y
+else
+ECM_MAKE_OPTS += \
+	ECM_INTERFACE_GRE_TAP_ENABLE=n \
+	ECM_INTERFACE_GRE_TUN_ENABLE=n
 endif
 
 ifneq ($(CONFIG_PACKAGE_kmod-sit),)

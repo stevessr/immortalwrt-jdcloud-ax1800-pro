@@ -1,20 +1,6 @@
 #include <dt-bindings/net/qcom-ipq-ess.h>
 
 &soc {
-	bias_pll_cc_clk: bias-pll-cc-clk {
-		compatible = "fixed-clock";
-		clock-frequency = <300000000>;
-		clock-output-names = "bias_pll_cc_clk";
-		#clock-cells = <0>;
-	};
-
-	bias_pll_nss_noc_clk: bias-pll-nss-noc-clk {
-		compatible = "fixed-clock";
-		clock-frequency = <416500000>;
-		clock-output-names = "bias_pll_nss_noc_clk";
-		#clock-cells = <0>;
-	};
-
 	edma: edma@3ab00000 {
 		compatible = "qcom,edma";
 		reg = <0x0 0x3ab00000 0x0 0xabe00>;

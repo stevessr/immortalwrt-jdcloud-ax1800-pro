@@ -1,0 +1,14 @@
+qca-mcs: bind netlink socket through the Linux 6.18 kernel API
+
+--- a/mc_wifi_events.c
++++ b/mc_wifi_events.c
+@@ -859,7 +859,8 @@
+ 	saddr.nl_family = AF_NETLINK;
+ 	saddr.nl_pid    = current->pid;
+ 
+-	err = __ewn.sock->ops->bind(__ewn.sock, (struct sockaddr *)&saddr, sizeof(struct sockaddr));
++	err = kernel_bind(__ewn.sock, (struct sockaddr_unsized *)&saddr,
++			  sizeof(saddr));
+ 	if (err < 0) {
+ 		printk(KERN_ERR"failed to bind sock err %d\n", err);
+ 		goto exit2;

@@ -1,0 +1,53 @@
+name: AX1800 Pro - QSDK source audit and profile preflight
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['integration/ax1800-nss-*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ax1800-qsdk-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  profile-preflight:
+    name: Validate NSS profiles
+    if: github.repository == 'stevessr/immortalwrt-jdcloud-ax1800-pro'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Profile unit tests and syntax checks
+        run: |
+          set -euo pipefail
+          python3 ci/ax1800-pro/test-profile-config.py
+          python3 -m py_compile ci/ax1800-pro/{profile_config,verify-config,verify-image,audit-qsdk-sources}.py
+          bash -n ci/ax1800-pro/prepare.sh
+          NSS_FEATURE_PROFILE=baseline python3 ci/ax1800-pro/profile_config.py > /tmp/baseline.config
+          cmp /tmp/baseline.config ci/ax1800-pro/config.seed
+          NSS_FEATURE_PROFILE=extended python3 ci/ax1800-pro/profile_config.py > /tmp/extended.config
+          diff -u /tmp/baseline.config /tmp/extended.config || test "$?" -eq 1
+
+  qsdk-source-audit:
+    name: QSDK source inventory (read-only)
+    if: github.repository == 'stevessr/immortalwrt-jdcloud-ax1800-pro' && startsWith(github.ref, 'refs/heads/integration/ax1800-nss-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Query CodeLinaro refs and QSDK project catalog
+        run: python3 ci/ax1800-pro/audit-qsdk-sources.py
+      - name: Upload source inventory even on connection failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: qsdk-source-inventory-${{ github.sha }}
+          path: qsdk-source-inventory.json
+          if-no-files-found: error

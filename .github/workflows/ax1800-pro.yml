@@ -3,7 +3,7 @@ name: AX1800 Pro - official ImmortalWrt plus NSS
 on:
   workflow_dispatch:
   push:
-    branches: [ax1800-pro-nss]
+    branches: [ax1800-pro-nss, 'integration/ax1800-nss-*']
 
 permissions:
   contents: read
@@ -15,9 +15,15 @@ concurrency:
 jobs:
   build:
     if: github.repository == 'stevessr/immortalwrt-jdcloud-ax1800-pro'
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: ${{ fromJSON(startsWith(github.ref, 'refs/heads/integration/ax1800-nss-') && '["baseline","extended"]' || '["baseline"]') }}
+    name: Firmware (${{ matrix.profile }})
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
+      NSS_FEATURE_PROFILE: ${{ matrix.profile }}
       CCACHE_DIR: /home/runner/.cache/ccache-ax1800
       CCACHE_MAXSIZE: 2G
     steps:
@@ -26,6 +32,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
+      - name: Validate additive NSS profile
+        run: python3 ci/ax1800-pro/test-profile-config.py
       - name: Prepare standard hosted runner
         run: |
           set -euxo pipefail
@@ -35,7 +43,7 @@ jobs:
           sudo apt-get install -y build-essential clang-18 llvm-18 llvm-18-dev \
             libclang-18-dev libelf-dev libssl-dev libncurses-dev zlib1g-dev \
             gawk gettext git rsync unzip zstd file wget curl python3 python3-setuptools \
-            flex bison swig pkgconf subversion time xsltproc gperf ccache \
+            flex bison swig pkgconf subversion time xsltproc gperf ccache cmake ninja-build \
             device-tree-compiler u-boot-tools squashfs-tools
           sudo mkdir -p /mnt/ax1800-work
           sudo chown "$USER:$USER" /mnt/ax1800-work
@@ -49,12 +57,14 @@ jobs:
           path: |
             dl
             /home/runner/.cache/ccache-ax1800
-          key: ax1800-downloads-${{ runner.os }}-${{ hashFiles('ci/ax1800-pro/sources.lock.json', 'ci/ax1800-pro/config.seed') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ax1800-downloads-${{ runner.os }}-${{ hashFiles('ci/ax1800-pro/sources.lock.json', 'ci/ax1800-pro/config.seed', 'ci/ax1800-pro/config.extended.seed', 'ci/ax1800-pro/profile_config.py') }}-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            ax1800-downloads-${{ runner.os }}-${{ hashFiles('ci/ax1800-pro/sources.lock.json', 'ci/ax1800-pro/config.seed') }}-
+            ax1800-downloads-${{ runner.os }}-${{ hashFiles('ci/ax1800-pro/sources.lock.json', 'ci/ax1800-pro/config.seed', 'ci/ax1800-pro/config.extended.seed', 'ci/ax1800-pro/profile_config.py') }}-
             ax1800-downloads-${{ runner.os }}-
       - name: Prepare pinned feeds and assert configuration
-        run: bash ci/ax1800-pro/prepare.sh 2>&1 | tee logs/prepare.log
+        run: |
+          set -o pipefail
+          bash ci/ax1800-pro/prepare.sh 2>&1 | tee logs/prepare.log
       - name: Test first-boot defaults and MentoHUST encoding
         run: |
           python3 ci/ax1800-pro/test-defaults.py
@@ -75,7 +85,7 @@ jobs:
       - name: Compute exact compiler cache identities
         id: cache-keys
         run: |
-          echo 'toolchain=ax1800-toolchain-v2-ubuntu24-${{ hashFiles('tools/**', 'toolchain/**', 'include/**', 'config/**', 'scripts/**', 'target/linux/generic/**', 'target/linux/qualcommax/**', 'Config.in', 'rules.mk', 'ci/ax1800-pro/config.seed', 'ci/ax1800-pro/normalize-ci-mtimes.py') }}' >> "$GITHUB_OUTPUT"
+          echo 'toolchain=ax1800-toolchain-v2-ubuntu24-${{ hashFiles('tools/**', 'toolchain/**', 'include/**', 'config/**', 'scripts/**', 'target/linux/generic/**', 'target/linux/qualcommax/**', 'Config.in', 'rules.mk', 'ci/ax1800-pro/config.seed', 'ci/ax1800-pro/config.extended.seed', 'ci/ax1800-pro/profile_config.py', 'ci/ax1800-pro/normalize-ci-mtimes.py') }}-${{ matrix.profile }}' >> "$GITHUB_OUTPUT"
           echo 'rust=${{ hashFiles('feeds/packages/lang/rust/**') }}' >> "$GITHUB_OUTPUT"
       - name: Restore host tools and cross compiler
         id: toolchain-cache
@@ -87,10 +97,17 @@ jobs:
             staging_dir/host
             staging_dir/toolchain-*
           key: ${{ steps.cache-keys.outputs.toolchain }}
-      - name: Build host tools and cross compiler
+      - name: Build host tools
         run: |
           set -o pipefail
           make tools/install -j4 V=s 2>&1 | tee logs/tools.log
+      - name: Apply complete kernel patch stack before cross compiler
+        run: |
+          set -o pipefail
+          make target/linux/prepare -j1 V=s 2>&1 | tee logs/kernel-prepare.log
+      - name: Build cross compiler
+        run: |
+          set -o pipefail
           make toolchain/install -j4 V=s 2>&1 | tee logs/toolchain.log
       - name: Cache completed cross compiler
         if: steps.toolchain-cache.outputs.cache-hit != 'true'
@@ -102,6 +119,15 @@ jobs:
             staging_dir/host
             staging_dir/toolchain-*
           key: ${{ steps.cache-keys.outputs.toolchain }}
+      - name: Preflight hostapd and qca-mcs patches
+        run: |
+          set -euo pipefail
+          make -j1 V=s NO_DEPS=1 package/network/services/hostapd/wpad-full-openssl/prepare \
+            2>&1 | tee logs/hostapd-prepare.log
+          if grep -qx 'CONFIG_PACKAGE_kmod-qca-mcs=y' .config; then
+            make -j1 V=s NO_DEPS=1 package/qca-nss/qca-mcs/prepare \
+              2>&1 | tee logs/qca-mcs-prepare.log
+          fi
       - name: Restore completed Rust compiler
         id: rust-cache
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
@@ -115,6 +141,17 @@ jobs:
             build_dir/target-*/host/rustc-*/.configured*
             build_dir/target-*/host/rustc-*/.built*
           key: ${{ steps.cache-keys.outputs.toolchain }}-rust-v1-${{ steps.cache-keys.outputs.rust }}
+      - name: Build and verify Rust host toolchain
+        run: |
+          set -euo pipefail
+          make -j2 V=s package/feeds/packages/rust/host/compile 2>&1 | tee logs/rust-host.log
+          shopt -s nullglob
+          compilers=(staging_dir/target-*/host/bin/rustc)
+          [[ ${#compilers[@]} -eq 1 ]]
+          "${compilers[0]}" --version
+          target_libdir=$("${compilers[0]}" --print target-libdir --target aarch64-unknown-linux-musl)
+          target_libstd=("$target_libdir"/libstd-*.rlib)
+          [[ ${#target_libstd[@]} -gt 0 ]]
       - name: Compile firmware
         run: |
           set -o pipefail
@@ -155,12 +192,13 @@ jobs:
           key: ${{ steps.source-cache.outputs.cache-primary-key }}
       - name: Verify image, packages and actual BTF
         run: |
+          set -euo pipefail
           python3 ci/ax1800-pro/verify-config.py
           python3 ci/ax1800-pro/verify-image.py | tee logs/verification.log
       - name: Upload firmware and evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ax1800-pro-${{ github.sha }}
+          name: ax1800-pro-${{ matrix.profile }}-${{ github.sha }}
           path: bin/targets/qualcommax/ipq60xx/
           if-no-files-found: error
           retention-days: 30
@@ -169,7 +207,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: build-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          name: build-logs-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             logs/
             .config
