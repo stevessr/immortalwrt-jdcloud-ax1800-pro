@@ -15,18 +15,6 @@
 		#clock-cells = <0>;
 	};
 
-	cmn_pll: clock-controller@9b000 {
-		compatible = "qcom,ipq6018-cmn-pll";
-		reg = <0x0 0x0009b000 0x0 0x800>;
-		clocks = <&cmn_pll_ref_clk>,
-			 <&gcc GCC_CMN_12GPLL_AHB_CLK>,
-			 <&gcc GCC_CMN_12GPLL_SYS_CLK>;
-		clock-names = "ref", "ahb", "sys";
-		#clock-cells = <1>;
-		assigned-clocks = <&cmn_pll IPQ6018_CMN_PLL_CLK>;
-		assigned-clock-rates-u64 = /bits/ 64 <12000000000>;
-	};
-
 	uniphy0: ethernet-pcs@7a00000 {
 		compatible = "qualcomm,ipq6018-uniphy";
 		reg = <0x0 0x07a00000 0x0 0x10000>;
