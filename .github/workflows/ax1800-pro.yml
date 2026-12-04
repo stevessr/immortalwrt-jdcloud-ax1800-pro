@@ -119,6 +119,15 @@ jobs:
             staging_dir/host
             staging_dir/toolchain-*
           key: ${{ steps.cache-keys.outputs.toolchain }}
+      - name: Preflight hostapd and qca-mcs patches
+        run: |
+          set -euo pipefail
+          make -j1 V=s NO_DEPS=1 package/network/services/hostapd/wpad-full-openssl/prepare \
+            2>&1 | tee logs/hostapd-prepare.log
+          if grep -qx 'CONFIG_PACKAGE_kmod-qca-mcs=y' .config; then
+            make -j1 V=s NO_DEPS=1 package/qca-nss/qca-mcs/prepare \
+              2>&1 | tee logs/qca-mcs-prepare.log
+          fi
       - name: Restore completed Rust compiler
         id: rust-cache
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
