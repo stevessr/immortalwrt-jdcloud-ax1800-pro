@@ -21,6 +21,10 @@ the ucode hook bss_link_remove_timed tells the caller where that comes
 after the request, and the ucode method link_remove_times reads them.
 
 Signed-off-by: Felix Fietkau <nbd@nbd.name>
+Keep the command and attributes before the NSS MU-EDCA additions to match
+the mac80211 package, which applies the AP-removal patch before the NSS
+subsystem patch.
+
 ---
 --- a/src/ap/drv_callbacks.c
 +++ b/src/ap/drv_callbacks.c
@@ -422,9 +426,9 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
  
 +	NL80211_CMD_AP_REMOVAL_TIMER_STARTED,
 +
+ 	NL80211_CMD_UPDATE_HE_MUEDCA_PARAMS,
  	/* add new commands above here */
  
- 	/* used to define NL80211_CMD_MAX below */
 @@ -3334,6 +3345,15 @@ enum nl80211_commands {
   * @NL80211_ATTR_MSCS_DESCRIPTOR: Nested set of &enum nl80211_mscs_desc_attr
   *	attributes. Used with %NL80211_CMD_SET_MSCS.
@@ -449,9 +453,9 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
 +	NL80211_ATTR_AP_REMOVAL_TSF,
 +	NL80211_ATTR_AP_REMOVAL_TBTT_BOOTTIME,
 +
+ 	NL80211_ATTR_HE_MUEDCA_PARAMS,
  	/* add attributes here, update the policy in nl80211.c */
  
- 	__NL80211_ATTR_AFTER_LAST,
 @@ -7413,14 +7437,15 @@ enum nl80211_feature_flags {
   * @NL80211_EXT_FEATURE_AP_REMOVAL_TIMER_OFFLOAD: The driver counts the AP
   *	Removal Timer of an affiliated AP that a Reconfiguration Multi-Link
