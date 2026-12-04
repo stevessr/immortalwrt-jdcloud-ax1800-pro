@@ -32,6 +32,17 @@ NSS fast paths can bypass TC/eBPF/transparent proxy/SQM processing. Those
 services must be configured and verified deliberately, not all enabled
 simultaneously. No proxy subscriptions or credentials are included.
 
+## mac80211/ath11k backports pin
+
+`package/kernel/mac80211` is kept at the pre-merge revision instead of following
+the 2026-11-24 upstream refresh (r10 -> r15). The backports source is still
+7.2; only the patch stack is older. The newer patches move
+`ieee80211_8023_xmit`/`__ieee80211_subif_start_xmit` queue handling, change the
+`ieee80211_hw_flags` enum tail and rework `ath11k_core_reconfigure_on_crash`,
+`wmi_tlv_policy` and the txmgmt IDR teardown, which the NSS deltas patch
+directly. Rebase `patches/nss/{subsys,ath10k,ath11k}` onto the new stack before
+dropping this pin.
+
 ## Integration fixes on top of the donor
 
 - Explicitly disable the four retained official PPE Kconfig options when using
