@@ -1,0 +1,24 @@
+Linux 6.18.57 changed struct socket_ops.bind() to take struct sockaddr_unsized.
+Cast the netlink sockaddr accordingly so the ECM module keeps building with
+-Werror=incompatible-pointer-types.
+
+--- a/ecm_interface.c
++++ b/ecm_interface.c
+@@ -8907,7 +8907,7 @@
+ 	saddr.nl_family = AF_NETLINK;
+ 	saddr.nl_pid    = current->pid;
+ 
+-	err = __ewn.sock->ops->bind(__ewn.sock, (struct sockaddr *)&saddr, sizeof(struct sockaddr));
++	err = __ewn.sock->ops->bind(__ewn.sock, (struct sockaddr_unsized *)&saddr, sizeof(saddr));
+ 	if (err < 0) {
+ 		DEBUG_ERROR("failed to bind sock err %d\n", err);
+ 		goto exit2;
+@@ -9133,7 +9133,7 @@
+ 	saddr.nl_groups = RTNLGRP_LINK;
+ 	saddr.nl_pid    = current->pid;
+ 
+-	err = __ewn.sock->ops->bind(__ewn.sock, (struct sockaddr *)&saddr, sizeof(struct sockaddr));
++	err = __ewn.sock->ops->bind(__ewn.sock, (struct sockaddr_unsized *)&saddr, sizeof(saddr));
+ 	if (err < 0) {
+ 		DEBUG_ERROR("failed to bind sock\n", err);
+ 		goto exit2;
