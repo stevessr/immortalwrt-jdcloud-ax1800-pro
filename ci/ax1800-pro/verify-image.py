@@ -83,6 +83,19 @@ shutil.copyfile('ci/ax1800-pro/sources.lock.json', evidence / 'sources.lock.json
 shutil.copyfile('docs/ax1800-pro/nss-provenance.json', evidence / 'nss-provenance.json')
 roots = list(Path('build_dir').glob('target-*/root-qualcommax'))
 assert len(roots) == 1, roots
+# Configuration names and the default algorithm string alone don't distinguish v1/v3.
+assert config.get('CONFIG_TCP_CONG_BBR') == 'm', 'BBRv3 must be built as a module'
+assert config.get('CONFIG_TCP_CONG_BBR1', 'n') == 'n', 'Legacy BBRv1 unexpectedly enabled'
+assert 'kmod-tcp-bbr' in installed, 'BBRv3 package is absent from the device manifest'
+bbr_modules = list((roots[0] / 'lib/modules').rglob('tcp_bbr.ko'))
+assert len(bbr_modules) == 1, bbr_modules
+bbr_modinfo = subprocess.check_output(['readelf', '-p', '.modinfo', str(bbr_modules[0])], text=True)
+assert any(line.split()[-1:] == ['version=3'] for line in bbr_modinfo.splitlines()), bbr_modinfo
+bbr_sysctl = roots[0] / 'etc/sysctl.d/12-tcp-bbr.conf'
+assert 'net.ipv4.tcp_congestion_control=bbr' in bbr_sysctl.read_text().splitlines(), bbr_sysctl
+result['tcp_congestion_control'] = {'algorithm': 'bbr', 'module_version': 3,
+                                    'module_sha256': hashlib.sha256(bbr_modules[0].read_bytes()).hexdigest(),
+                                    'scope': 'router-local TCP; not NSS forwarding'}
 for name in ['usr/bin/fish', 'etc/openclash/core/clash_meta', 'usr/bin/clash-rs',
              'usr/bin/fastfetch', 'bin/ubus', 'sbin/ubusd',
              'usr/share/gwrt/theme-version', 'etc/uci-defaults/31_luci-theme-gwrt',
