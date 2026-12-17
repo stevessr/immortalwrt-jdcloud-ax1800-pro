@@ -1197,6 +1197,28 @@ endef
 
 $(eval $(call KernelPackage,tcp-bbr))
 
+define KernelPackage/tcp-bbr2
+  SUBMENU:=$(NETWORK_SUPPORT_MENU)
+  TITLE:=BBRv2 TCP congestion control
+  DEPENDS:=@TARGET_qualcommax
+  KCONFIG:=CONFIG_TCP_CONG_BBR2
+  FILES:=$(LINUX_DIR)/net/ipv4/tcp_bbr2.ko
+  AUTOLOAD:=$(call AutoProbe,tcp_bbr2)
+endef
+
+$(eval $(call KernelPackage,tcp-bbr2))
+
+define KernelPackage/tcp-bbr1
+  SUBMENU:=$(NETWORK_SUPPORT_MENU)
+  TITLE:=BBRv1 TCP congestion control
+  DEPENDS:=@TARGET_qualcommax
+  KCONFIG:=CONFIG_TCP_CONG_BBR1
+  FILES:=$(LINUX_DIR)/net/ipv4/tcp_bbr1.ko
+  AUTOLOAD:=$(call AutoProbe,tcp_bbr1)
+endef
+
+$(eval $(call KernelPackage,tcp-bbr1))
+
 define KernelPackage/tls
   SUBMENU:=$(NETWORK_SUPPORT_MENU)
   TITLE:=In-kernel TLS Support with HW Offload

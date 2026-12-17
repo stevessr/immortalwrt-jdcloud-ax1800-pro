@@ -85,7 +85,14 @@ roots = list(Path('build_dir').glob('target-*/root-qualcommax'))
 assert len(roots) == 1, roots
 # Configuration names and the default algorithm string alone don't distinguish v1/v3.
 assert config.get('CONFIG_TCP_CONG_BBR') == 'm', 'BBRv3 must be built as a module'
-assert config.get('CONFIG_TCP_CONG_BBR1', 'n') == 'n', 'Legacy BBRv1 unexpectedly enabled'
+for version in (1, 2):
+    assert config.get(f'CONFIG_TCP_CONG_BBR{version}') == 'm', version
+    assert f'kmod-tcp-bbr{version}' in installed, version
+    modules = list((roots[0] / 'lib/modules').rglob(f'tcp_bbr{version}.ko'))
+    assert len(modules) == 1, modules
+    meta = subprocess.check_output(['readelf', '-p', '.modinfo', str(modules[0])], text=True)
+    assert any(line.split()[-1:] == [f'version={version}'] for line in meta.splitlines()), meta
+    result[f'bbr{version}_module_sha256'] = hashlib.sha256(modules[0].read_bytes()).hexdigest()
 assert 'kmod-tcp-bbr' in installed, 'BBRv3 package is absent from the device manifest'
 bbr_modules = list((roots[0] / 'lib/modules').rglob('tcp_bbr.ko'))
 assert len(bbr_modules) == 1, bbr_modules

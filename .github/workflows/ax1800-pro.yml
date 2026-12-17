@@ -3,7 +3,7 @@ name: AX1800 Pro - official ImmortalWrt plus NSS
 on:
   workflow_dispatch:
   push:
-    branches: [ax1800-pro-nss, integration/ax1800-nss-20261217]
+    branches: [ax1800-pro-nss, integration/ax1800-nss-20261217, experiment/ax1800-bbr-three]
 
 permissions:
   contents: read
