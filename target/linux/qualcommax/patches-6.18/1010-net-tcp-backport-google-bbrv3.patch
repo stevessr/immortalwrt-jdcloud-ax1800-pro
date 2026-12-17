@@ -3069,7 +3069,7 @@ diff --git a/net/ipv4/tcp_bbr.c b/net/ipv4/tcp_bbr.c
  BTF_ID_FLAGS(func, bbr_set_state)
  BTF_KFUNCS_END(tcp_bbr_check_kfunc_ids)
  
-@@ -1195,5 +2398,12 @@
+@@ -1195,5 +2398,17 @@
  MODULE_AUTHOR("Neal Cardwell <ncardwell@google.com>");
  MODULE_AUTHOR("Yuchung Cheng <ycheng@google.com>");
  MODULE_AUTHOR("Soheil Hassas Yeganeh <soheil@google.com>");
@@ -3081,7 +3081,12 @@ diff --git a/net/ipv4/tcp_bbr.c b/net/ipv4/tcp_bbr.c
 +
  MODULE_LICENSE("Dual BSD/GPL");
  MODULE_DESCRIPTION("TCP BBR (Bottleneck Bandwidth and RTT)");
++/* Keep the version available for firmware validation with MODULE_STRIPPED. */
++#ifdef CONFIG_MODULE_STRIPPED
++MODULE_INFO(version, __stringify(BBR_VERSION));
++#else
 +MODULE_VERSION(__stringify(BBR_VERSION));
++#endif
 diff --git a/net/ipv4/tcp_bbr1.c b/net/ipv4/tcp_bbr1.c
 new file mode 100644
 --- /dev/null
