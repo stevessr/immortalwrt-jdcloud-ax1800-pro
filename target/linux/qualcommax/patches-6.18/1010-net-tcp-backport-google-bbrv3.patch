@@ -4521,7 +4521,14 @@ diff --git a/net/ipv4/tcp_output.c b/net/ipv4/tcp_output.c
  {
  	unsigned long bytes;
  	u32 r;
-@@ -2195,13 +2220,12 @@
+@@ -2189,19 +2214,19 @@
+ 	return max_t(u32, bytes / mss_now, min_tso_segs);
+ }
++EXPORT_SYMBOL_GPL(tcp_tso_autosize);
+ 
+ /* Return the number of segments we want in the skb we are transmitting.
+  * See if congestion control module wants to decide; otherwise, autosize.
+  */
  static u32 tcp_tso_segs(struct sock *sk, unsigned int mss_now)
  {
  	const struct tcp_congestion_ops *ca_ops = inet_csk(sk)->icsk_ca_ops;
@@ -4541,7 +4548,7 @@ diff --git a/net/ipv4/tcp_output.c b/net/ipv4/tcp_output.c
  	return min_t(u32, tso_segs, sk->sk_gso_max_segs);
  }
  
-@@ -2919,6 +2943,7 @@
+@@ -2919,6 +2944,7 @@
  			skb_set_delivery_time(skb, tp->tcp_wstamp_ns, SKB_CLOCK_MONOTONIC);
  			list_move_tail(&skb->tcp_tsorted_anchor, &tp->tsorted_sent_queue);
  			tcp_init_tso_segs(skb, mss_now);
@@ -4549,7 +4556,7 @@ diff --git a/net/ipv4/tcp_output.c b/net/ipv4/tcp_output.c
  			goto repair; /* Skip network transmission */
  		}
  
-@@ -3131,6 +3156,7 @@
+@@ -3131,6 +3157,7 @@
  	if (WARN_ON(!skb || !tcp_skb_pcount(skb)))
  		goto rearm_timer;
  
