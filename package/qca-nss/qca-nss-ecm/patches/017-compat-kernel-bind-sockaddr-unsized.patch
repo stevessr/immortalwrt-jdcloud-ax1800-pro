@@ -1,6 +1,6 @@
-Linux 6.18.57 changed struct socket_ops.bind() to take struct sockaddr_unsized.
-Cast the netlink sockaddr accordingly so the ECM module keeps building with
--Werror=incompatible-pointer-types.
+Bind via the exported kernel helper, with the actual sockaddr_nl size.
+The 6.18 stable socket API briefly used an unsized sockaddr and then
+reverted; a void pointer permits either kernel_bind address prototype.
 
 --- a/ecm_interface.c
 +++ b/ecm_interface.c
@@ -9,7 +9,7 @@ Cast the netlink sockaddr accordingly so the ECM module keeps building with
  	saddr.nl_pid    = current->pid;
  
 -	err = __ewn.sock->ops->bind(__ewn.sock, (struct sockaddr *)&saddr, sizeof(struct sockaddr));
-+	err = __ewn.sock->ops->bind(__ewn.sock, (struct sockaddr_unsized *)&saddr, sizeof(saddr));
++	err = kernel_bind(__ewn.sock, (void *)&saddr, sizeof(saddr));
  	if (err < 0) {
  		DEBUG_ERROR("failed to bind sock err %d\n", err);
  		goto exit2;
@@ -18,7 +18,7 @@ Cast the netlink sockaddr accordingly so the ECM module keeps building with
  	saddr.nl_pid    = current->pid;
  
 -	err = __ewn.sock->ops->bind(__ewn.sock, (struct sockaddr *)&saddr, sizeof(struct sockaddr));
-+	err = __ewn.sock->ops->bind(__ewn.sock, (struct sockaddr_unsized *)&saddr, sizeof(saddr));
++	err = kernel_bind(__ewn.sock, (void *)&saddr, sizeof(saddr));
  	if (err < 0) {
  		DEBUG_ERROR("failed to bind sock\n", err);
  		goto exit2;
