@@ -1,0 +1,19 @@
+diff --git a/utils/fish/patches/099-fix-install-code.patch b/utils/fish/patches/099-fix-install-code.patch
+new file mode 100644
+index 0000000..f43e1f9
+--- /dev/null
++++ b/utils/fish/patches/099-fix-install-code.patch
+@@ -0,0 +1,13 @@
++diff --git a/cmake/Install.cmake b/cmake/Install.cmake
++index 19e850c..8535c8b 100644
++--- a/cmake/Install.cmake
+++++ b/cmake/Install.cmake
++@@ -71,7 +71,7 @@ function(FISH_TRY_CREATE_DIRS)
++         else()
++             set(abs_dir "\$ENV{DESTDIR}${dir}")
++         endif()
++-        install(SCRIPT CODE "
+++        install(CODE "
++             EXECUTE_PROCESS(COMMAND mkdir -p ${abs_dir} OUTPUT_QUIET ERROR_QUIET)
++             execute_process(COMMAND chmod 755 ${abs_dir} OUTPUT_QUIET ERROR_QUIET)
++         ")
