@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=qca-nss-ecm
-PKG_RELEASE:=11
+PKG_RELEASE:=12
 
 PKG_SOURCE_URL:=https://git.codelinaro.org/clo/qsdk/oss/lklm/qca-nss-ecm.git
 PKG_SOURCE_PROTO:=git
@@ -121,7 +121,7 @@ ifneq ($(CONFIG_PACKAGE_kmod-qca-nss-drv-igs),)
 ECM_MAKE_OPTS += ECM_CLASSIFIER_DSCP_IGS=y
 endif
 
-ifeq ($(CONFIG_PACKAGE_kmod-vxlan),y)
+ifneq ($(filter y m,$(CONFIG_PACKAGE_kmod-vxlan)),)
 ECM_MAKE_OPTS += ECM_INTERFACE_VXLAN_ENABLE=y
 endif
 
