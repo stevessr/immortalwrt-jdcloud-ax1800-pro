@@ -7,3 +7,4 @@ src-git passwall2 https://github.com/Openwrt-Passwall/openwrt-passwall2.git^896c
 src-git nikki_rs https://github.com/CHKayanami/OpenWrt-nikki-rs.git^67ffca956c9678675b26dcc9a6237053a9fd8d93
 src-git openclash https://github.com/vernesong/OpenClash.git^e553e82e01c697aefbe1555261a503f425e00ccd
 src-git mentohust https://github.com/sbwml/luci-app-mentohust.git^3409d71e032844d4f28df2097d7ef1baf26bdb1c
+src-git subboost https://github.com/stevessr/subboost.git^468cb19138f3ccb1e13754f729c71ca84dff74ec

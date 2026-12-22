@@ -44,6 +44,11 @@
       "name": "mentohust",
       "url": "https://github.com/sbwml/luci-app-mentohust.git",
       "commit": "3409d71e032844d4f28df2097d7ef1baf26bdb1c"
+    },
+    {
+      "name": "subboost",
+      "url": "https://github.com/stevessr/subboost.git",
+      "commit": "468cb19138f3ccb1e13754f729c71ca84dff74ec"
     }
   ],
   "vendored": [

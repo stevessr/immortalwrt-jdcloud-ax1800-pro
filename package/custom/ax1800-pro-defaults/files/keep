@@ -1,1 +1,4 @@
 /etc/sakura/
+/etc/sysctl.d/99-router-tuning.conf
+/etc/sysctl.d/20-transmission.conf
+/etc/sysctl.d/50-adguardhome.conf

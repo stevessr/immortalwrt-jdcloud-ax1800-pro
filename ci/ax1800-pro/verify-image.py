@@ -103,6 +103,21 @@ assert 'net.ipv4.tcp_congestion_control=bbr' in bbr_sysctl.read_text().splitline
 result['tcp_congestion_control'] = {'algorithm': 'bbr', 'module_version': 3,
                                     'module_sha256': hashlib.sha256(bbr_modules[0].read_bytes()).hexdigest(),
                                     'scope': 'router-local TCP; not NSS forwarding'}
+tuning_sysctl = roots[0] / 'etc/sysctl.d/99-router-tuning.conf'
+assert tuning_sysctl.is_file(), 'Missing router tuning sysctl drop-in'
+tuning_lines = set(tuning_sysctl.read_text().splitlines())
+for setting in ('net.ipv4.tcp_slow_start_after_idle = 0',
+                'net.ipv4.tcp_mtu_probing = 1',
+                'net.ipv4.tcp_fastopen = 3',
+                'net.ipv4.tcp_wmem = 4096 16384 8388608',
+                'net.netfilter.nf_conntrack_max = 131072',
+                'vm.swappiness = 10'):
+    assert setting in tuning_lines, setting
+keep_paths = set((roots[0] / 'lib/upgrade/keep.d/ax1800-pro').read_text().splitlines())
+for path in ('/etc/sakura/', '/etc/sysctl.d/99-router-tuning.conf',
+             '/etc/sysctl.d/20-transmission.conf', '/etc/sysctl.d/50-adguardhome.conf'):
+    assert path in keep_paths, path
+result['router_tuning'] = {'file': '/etc/sysctl.d/99-router-tuning.conf', 'preserved': True}
 for name in ['usr/bin/fish', 'etc/openclash/core/clash_meta', 'usr/bin/clash-rs',
              'usr/bin/fastfetch', 'bin/ubus', 'sbin/ubusd',
              'usr/share/gwrt/theme-version', 'etc/uci-defaults/31_luci-theme-gwrt',

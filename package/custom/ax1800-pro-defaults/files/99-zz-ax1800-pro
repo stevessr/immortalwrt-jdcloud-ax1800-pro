@@ -33,10 +33,42 @@ configure_ap() {
 configure_radio() {
 	uci set "wireless.$1.disabled=0"
 }
-if [ -f /etc/config/wireless ]; then
-	config_load wireless
-	config_foreach configure_ap wifi-iface
-	config_foreach configure_radio wifi-device
-	uci commit wireless
+
+# Apply the open-AP defaults only to a freshly generated wireless config.
+# A config restored by sysupgrade (or already configured by the user) is
+# left untouched; the marker keeps the initialization one-shot even if the
+# generated default is still present on a later upgrade.
+wireless_is_factory_default=1
+check_factory_default_ap() {
+	local section="$1" mode ssid encryption key
+	config_get mode "$section" mode
+	[ "$mode" = ap ] || return 0
+	config_get ssid "$section" ssid
+	config_get encryption "$section" encryption
+	config_get key "$section" key
+	case "$ssid" in
+		ImmortalWrt|OpenWrt|'') ;;
+		*) wireless_is_factory_default=0; return 0 ;;
+	esac
+	case "$encryption" in
+		none|'') ;;
+		*) wireless_is_factory_default=0; return 0 ;;
+	esac
+	[ -z "$key" ] || { wireless_is_factory_default=0; return 0; }
+}
+
+WIRELESS_DEFAULTS_MARKER=/etc/sakura/.wifi-defaults-applied
+if [ ! -f "$WIRELESS_DEFAULTS_MARKER" ]; then
+	if [ -f /etc/config/wireless ]; then
+		config_load wireless
+		config_foreach check_factory_default_ap wifi-iface
+		if [ "$wireless_is_factory_default" = 1 ]; then
+			config_foreach configure_ap wifi-iface
+			config_foreach configure_radio wifi-device
+			uci commit wireless
+		fi
+	fi
+	mkdir -p /etc/sakura
+	: > "$WIRELESS_DEFAULTS_MARKER"
 fi
 exit 0

@@ -25,15 +25,26 @@ Do not restore all of QWRT's network/firewall configuration onto this image.
 
 ## Defaults and credentials
 
-Both radios broadcast SSID `sakura` as **open, unencrypted Wi-Fi** on first
-boot. No password or SAE provisioning file is required; the defaults explicitly
-remove legacy WPA3/PSK settings and enable both radios. A leftover
+On a fresh installation, when `/etc/config/wireless` still contains the
+generated mac80211 defaults, both radios broadcast SSID `sakura` as **open,
+unencrypted Wi-Fi** on first boot. A sysupgrade that preserves configuration
+leaves the existing wireless settings and WPA/SAE keys untouched; the
+one-shot marker `/etc/sakura/.wifi-defaults-applied` is carried across
+upgrades with the preserved `/etc/sakura/` directory. No password or SAE
+provisioning file is required; the initializer explicitly removes legacy
+WPA3/PSK settings and enables both radios. A leftover
 `/etc/sakura/sae-password` file from an older image is ignored.
 Anyone in range can connect and potentially access the bridged LAN and router
 management services. Wi-Fi traffic is not protected by link-layer encryption.
 Set a strong router admin password and enable WPA2/WPA3 before using this image
 on an untrusted network. The public image contains no admin credentials; the
 usual OpenWrt initial admin state still applies.
+The image installs `/etc/sysctl.d/99-router-tuning.conf` (idle congestion
+window, MTU probing, TCP Fast Open, larger `tcp_wmem`, conntrack headroom,
+low swappiness) without overriding the BBR default in `12-tcp-bbr.conf`.
+The defaults package's `/lib/upgrade/keep.d/ax1800-pro` preserves
+`/etc/sysctl.d/99-router-tuning.conf`, `20-transmission.conf` and
+`50-adguardhome.conf` across sysupgrade, in addition to `/etc/sakura/`.
 Root's login shell is fish. `/bin/sh` stays ash for system scripts. Use
 `ssh root@router 'sh -c ...'` for POSIX shell automation after migration.
 
@@ -45,6 +56,13 @@ from `package/custom/easytier`, see `docs/ax1800-pro/EASYTIER.md`), SQM,
 longer force UCI enabled switches to zero or remove init autostart symlinks.
 Package defaults and later user choices are respected. Avoid running
 competing transparent proxy stacks simultaneously.
+AdGuardHome, Transmission (daemon, CLI, remote and web control), qBittorrent,
+OpenList, usteer, the LuCI-only SubBoost adapter from the pinned `subboost`
+feed, the Argon, Material and Sakura themes, nano, lsblk and zoneinfo
+(core/Asia) are included with their LuCI apps where applicable. These
+services are installed but not enabled or started by the first-boot
+defaults. `luci-app-subboost` only manages a hosted or self-hosted SubBoost
+URL; it does not run a SubBoost server on the router.
 GWRT is the default LuCI theme selected in Actions; `ubus`/`ubusd`, the
 Cloudflared LuCI app and LuCI File Manager are included. `daed` is included as
 requested; its upstream was archived in September 2026. The older kcpufreq UI
@@ -99,6 +117,8 @@ Pinned feeds receive only the tracked patches under `feed-patches/`. The fish
 patch uses `TARGET_CC_NOCACHE` for Cargo's linker: Cargo needs one executable,
 not the shell command `ccache aarch64-openwrt-linux-musl-gcc`. C compilation
 can still use ccache. Feed commits remain pinned and patch drift is rejected.
+The `subboost` feed is pinned to `468cb19138f3ccb1e13754f729c71ca84dff74ec`
+and only `luci-app-subboost` is installed from it.
 The Actions seed explicitly selects `CONFIG_USE_APK=y`; MentoHUST core and
 LuCI packages are built by this APK-enabled buildroot and their `.apk`
 artifacts are verified. GWRT is pinned at

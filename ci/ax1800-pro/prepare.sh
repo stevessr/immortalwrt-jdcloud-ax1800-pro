@@ -23,13 +23,20 @@ done
 # Install the image's dependency closure, not thousands of unrelated feed menus.
 ./scripts/feeds install -f -p passwall_packages \
     xray-core sing-box chinadns-ng geoview tcping v2ray-geoip v2ray-geosite
+./scripts/feeds install -p subboost luci-app-subboost
 ./scripts/feeds install \
     luci luci-ssl-openssl luci-compat luci-app-mentohust luci-app-openclash \
     luci-app-nikki-rs luci-app-passwall2 daed luci-app-daed daed-geoip daed-geosite \
     zerotier luci-app-zerotier cloudflared luci-app-cloudflared \
     luci-app-filemanager luci-theme-gwrt luci-app-ttyd mmc-utils \
     luci-app-statistics luci-app-sqm fish bottom btop e2fsprogs f2fs-tools \
-    automount cpufreq libpci libcap libudev-zero iperf3 luci-base
+    automount cpufreq libpci libcap libudev-zero iperf3 luci-base \
+    adguardhome luci-app-adguardhome \
+    transmission-daemon transmission-cli transmission-remote \
+    transmission-web-control luci-app-transmission \
+    qbittorrent luci-app-qbittorrent openlist luci-app-openlist \
+    usteer luci-app-usteer nano zoneinfo \
+    luci-theme-argon luci-theme-material
 python3 - <<'PY'
 import json, subprocess
 from pathlib import Path
