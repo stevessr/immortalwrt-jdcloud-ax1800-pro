@@ -1,0 +1,40 @@
+diff --git a/net/usteer/patches/001-fix-pcap-result-checks.patch b/net/usteer/patches/001-fix-pcap-result-checks.patch
+new file mode 100644
+--- /dev/null
++++ b/net/usteer/patches/001-fix-pcap-result-checks.patch
+@@ -0,0 +1,35 @@
++diff --git a/monitor.c b/monitor.c
++index 6257837..0c12c6e 100644
++--- a/monitor.c
+++++ b/monitor.c
++@@ -190,8 +190,18 @@ int main(int argc, char **argv)
++ 			return 1;
++ 	}
++ 
++-	pcap_compile(pcap, &fp, "port "APMGR_PORT_STR, 1, PCAP_NETMASK_UNKNOWN);
++-	pcap_setfilter(pcap, &fp);
+++	if (pcap_compile(pcap, &fp, "port "APMGR_PORT_STR, 1, PCAP_NETMASK_UNKNOWN) < 0) {
+++		fprintf(stderr, "Failed to compile filter: %s\n", pcap_geterr(pcap));
+++		pcap_close(pcap);
+++		return 1;
+++	}
+++	if (pcap_setfilter(pcap, &fp) < 0) {
+++		fprintf(stderr, "Failed to set filter: %s\n", pcap_geterr(pcap));
+++		pcap_freecode(&fp);
+++		pcap_close(pcap);
+++		return 1;
+++	}
+++	pcap_freecode(&fp);
++ 
++ 	switch (pcap_datalink(pcap)) {
++ 	case DLT_EN10MB:
++@@ -205,7 +215,8 @@ int main(int argc, char **argv)
++ 		return -1;
++ 	}
++ 
++-	pcap_loop(pcap, 0, recv_packet, NULL);
+++	if (pcap_loop(pcap, 0, recv_packet, NULL) < 0)
+++		fprintf(stderr, "Capture loop failed: %s\n", pcap_geterr(pcap));
++ 	pcap_close(pcap);
++ 
++ 	return 0;

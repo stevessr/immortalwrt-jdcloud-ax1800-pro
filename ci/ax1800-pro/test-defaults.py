@@ -124,7 +124,13 @@ assert hashlib.sha256(key).hexdigest() == \
 # Router tuning ships as its own sysctl drop-in and survives upgrades.
 keep = set((defaults_files / 'keep').read_text().splitlines())
 for path in ('/etc/sakura/', '/etc/sysctl.d/99-router-tuning.conf',
-             '/etc/sysctl.d/20-transmission.conf', '/etc/sysctl.d/50-adguardhome.conf'):
+             '/etc/sysctl.d/20-transmission.conf', '/etc/sysctl.d/50-adguardhome.conf',
+             '/etc/init.d/komari-agent', '/etc/rc.d/S99komari-agent',
+             '/etc/komari-agent/', '/usr/bin/komari-agent',
+             '/etc/mentohust.conf', '/etc/mentohust/',
+             '/etc/hotplug.d/iface/90-ipv6', '/etc/gecoosac',
+             '/etc/nikki-rs/overrides/', '/root/.config/fish/',
+             '/root/.local/share/fish/'):
     assert path in keep, path
 tuning = (defaults_files / '99-router-tuning.conf').read_text().splitlines()
 for setting in ('net.ipv4.tcp_slow_start_after_idle = 0',

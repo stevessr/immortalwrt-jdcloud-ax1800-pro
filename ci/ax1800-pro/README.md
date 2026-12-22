@@ -43,8 +43,14 @@ The image installs `/etc/sysctl.d/99-router-tuning.conf` (idle congestion
 window, MTU probing, TCP Fast Open, larger `tcp_wmem`, conntrack headroom,
 low swappiness) without overriding the BBR default in `12-tcp-bbr.conf`.
 The defaults package's `/lib/upgrade/keep.d/ax1800-pro` preserves
-`/etc/sysctl.d/99-router-tuning.conf`, `20-transmission.conf` and
-`50-adguardhome.conf` across sysupgrade, in addition to `/etc/sakura/`.
+`/etc/sysctl.d/99-router-tuning.conf`, `20-transmission.conf`,
+`50-adguardhome.conf`, `/etc/sakura/`, the custom komari-agent files
+(`/etc/init.d/komari-agent`, `/etc/rc.d/S99komari-agent`,
+`/etc/komari-agent/`, `/usr/bin/komari-agent`), MentoHUST data
+(`/etc/mentohust.conf`, `/etc/mentohust/`),
+`/etc/hotplug.d/iface/90-ipv6`, `/etc/gecoosac`,
+`/etc/nikki-rs/overrides/`, and the root fish configuration under
+`/root/.config/fish/` and `/root/.local/share/fish/` across sysupgrade.
 Root's login shell is fish. `/bin/sh` stays ash for system scripts. Use
 `ssh root@router 'sh -c ...'` for POSIX shell automation after migration.
 
@@ -113,7 +119,10 @@ runtime dependencies. Original licenses/authors are retained.
 
 # Build integration notes
 
-Pinned feeds receive only the tracked patches under `feed-patches/`. The fish
+Pinned feeds receive only the tracked patches under `feed-patches/`.
+`0003-usteer-fix-libpcap-result-warnings.patch` adds a source patch that
+checks libpcap return values in usteer's monitor helper so its `-Werror`
+build stays clean with fortified libpcap. The fish
 patch uses `TARGET_CC_NOCACHE` for Cargo's linker: Cargo needs one executable,
 not the shell command `ccache aarch64-openwrt-linux-musl-gcc`. C compilation
 can still use ccache. Feed commits remain pinned and patch drift is rejected.

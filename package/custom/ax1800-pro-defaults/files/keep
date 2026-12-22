@@ -2,3 +2,14 @@
 /etc/sysctl.d/99-router-tuning.conf
 /etc/sysctl.d/20-transmission.conf
 /etc/sysctl.d/50-adguardhome.conf
+/etc/init.d/komari-agent
+/etc/rc.d/S99komari-agent
+/etc/komari-agent/
+/usr/bin/komari-agent
+/etc/mentohust.conf
+/etc/mentohust/
+/etc/hotplug.d/iface/90-ipv6
+/etc/gecoosac
+/etc/nikki-rs/overrides/
+/root/.config/fish/
+/root/.local/share/fish/
