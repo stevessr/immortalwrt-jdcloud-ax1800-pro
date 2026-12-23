@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=qca-nss-clients
-PKG_RELEASE:=13
+PKG_RELEASE:=14
 
 PKG_SOURCE_URL:=https://git.codelinaro.org/clo/qsdk/oss/lklm/nss-clients.git
 PKG_SOURCE_PROTO:=git
@@ -148,6 +148,7 @@ define KernelPackage/qca-nss-drv-l2tpv2
   DEPENDS:=@TARGET_qualcommax \
 	+kmod-qca-nss-drv \
 	+kmod-l2tp \
+	+kmod-pppol2tp \
 	+kmod-ppp
   FILES:=$(PKG_BUILD_DIR)/l2tp/l2tpv2/qca-nss-l2tpv2.ko
   KCONFIG:=CONFIG_L2TP=y
