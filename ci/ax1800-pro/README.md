@@ -126,6 +126,11 @@ both APs fail to start. The fish
 patch uses `TARGET_CC_NOCACHE` for Cargo's linker: Cargo needs one executable,
 not the shell command `ccache aarch64-openwrt-linux-musl-gcc`. C compilation
 can still use ccache. Feed commits remain pinned and patch drift is rejected.
+Base packages include the OpenWrt 25.12.7 security fixes: `iwinfo`
+`fddb86425d` (2026-12-16), `procd` `e9c33ebee8` (2026-12-14), `odhcpd`
+`f2d9ebda` (2026-12-14), and hostapd patches `007`/`043` (the pinned
+hostap 2.12 source already contains the other 2026 hostapd advisories and
+the ucode per-station PSK passphrase fix).
 The Actions seed explicitly selects `CONFIG_USE_APK=y`; MentoHUST core and
 LuCI packages are built by this APK-enabled buildroot and their `.apk`
 artifacts are verified. Custom git feeds are build sources only; their
