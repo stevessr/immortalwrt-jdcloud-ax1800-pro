@@ -3,6 +3,6 @@ src-git luci https://github.com/immortalwrt/luci.git^05c955f0aca2f5e8de1c126b0ec
 src-git routing https://github.com/openwrt/routing.git^4b9891b9136259f93294a424507ed24c5e8c1cbd
 src-git passwall_packages https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git^049aaf472e8ce7e423299d43a516b7092a25b381
 src-git passwall2 https://github.com/Openwrt-Passwall/openwrt-passwall2.git^896c586a27c9a7c0b9e3d75b631965dea86b9945
-src-git nikki_rs https://github.com/stevessr/OpenWrt-nikki-rs.git^d1935c7e695c499590a9799c05eb115473c28310
+src-git nikki_rs https://github.com/stevessr/OpenWrt-nikki-rs.git^c84cd20b65403947409c15083350367521df7d82
 src-git openclash https://github.com/vernesong/OpenClash.git^e553e82e01c697aefbe1555261a503f425e00ccd
 src-git mentohust https://github.com/sbwml/luci-app-mentohust.git^3409d71e032844d4f28df2097d7ef1baf26bdb1c

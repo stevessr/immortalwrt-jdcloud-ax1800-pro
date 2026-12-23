@@ -151,9 +151,12 @@ honk stays off until enabled in LuCI (`Service` -> `honk`); its doona UI
 serves `http://<LAN IP>:9527/`, and honk and dae must not run at the same time.
 
 The pinned Nikki-RS feed is the `stevessr/OpenWrt-nikki-rs` fork at
-`d1935c7e695c499590a9799c05eb115473c28310` (nikki-rs 1.0.8 with the
+`c84cd20b65403947409c15083350367521df7d82` (nikki-rs 1.0.8 with the
 smart rule-target support used by existing configs, and prebuilt
-clash-rs 0.20.30-alpha). Its Hysteria2
+clash-rs 0.20.30-alpha). This revision also adds the eBPF network watchdog:
+it probes LAN connectivity through a dedicated probe namespace, restarts
+clash-rs after consecutive failures, and disables Nikki-RS once the
+configured restart limit within the restart window is exceeded. Its Hysteria2
 configuration requires a `skip-cert-verify` boolean even when an upstream
 Mihomo subscription omits the field. The tracked nikki_rs feed patch adds
 `skip-cert-verify: false` only to Hysteria2 nodes missing that field, after
