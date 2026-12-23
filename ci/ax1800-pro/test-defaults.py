@@ -130,7 +130,7 @@ for path in ('/etc/sakura/', '/etc/sysctl.d/99-router-tuning.conf',
              '/etc/mentohust.conf', '/etc/mentohust/',
              '/etc/hotplug.d/iface/90-ipv6', '/etc/gecoosac',
              '/etc/nikki-rs/overrides/', '/root/.config/fish/',
-             '/root/.local/share/fish/'):
+             '/root/.local/share/fish/', '/etc/gwrt/', '/etc/exportfs.d/'):
     assert path in keep, path
 tuning = (defaults_files / '99-router-tuning.conf').read_text().splitlines()
 for setting in ('net.ipv4.tcp_slow_start_after_idle = 0',

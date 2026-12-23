@@ -1,21 +1,14 @@
-From: AX1800 Pro compatibility fixes <noreply@example.invalid>
-Subject: [PATCH] nikki-rs: supply safe TLS verify default for Hysteria2
-
-clash-rs v0.20.0-alpha declares OutboundHysteria2.skip_cert_verify
-as a required bool. Many Mihomo subscriptions omit the field.
-Normalize the assembled run profile rather than the subscription so
-refreshes and manually added nodes receive the same fix.
-Preserve existing true/false values and continue verifying certificates
-when omitted.
-
+diff --git a/nikki-rs/files/nikki-rs.init b/nikki-rs/files/nikki-rs.init
+index 78ab685..66c5cb8 100644
 --- a/nikki-rs/files/nikki-rs.init
 +++ b/nikki-rs/files/nikki-rs.init
-@@ -120,5 +120,8 @@ mixin_profile() (
+@@ -134,6 +134,9 @@ mixin_profile() (
+ 			yq -M -i '(.listeners[] | select(.type == "tun")) |= (.auto-route = false | .auto-redirect = false | .auto-detect-interface = false | .disable-icmp-forwarding = true)' "$RUN_PROFILE_PATH" 2>> "$APP_LOG_PATH" || exit 1
  		fi
  	fi
 +	# clash-rs v0.20.0-alpha requires skip-cert-verify for Hysteria2.
 +	# Missing means verify certificates; do not change explicit true/false.
 +	yq -M -i '(.proxies[] | select(.type == "hysteria2" and .["skip-cert-verify"] == null))["skip-cert-verify"] = false' "$RUN_PROFILE_PATH" 2>> "$APP_LOG_PATH" || exit 1
  	mv -f "$RUN_PROFILE_PATH" "$mixin_target" || exit 1
+ 	mv -f "$mixin_tmpdir/base.yaml" "$RUN_DIR/base.yaml" || exit 1
  )
- 

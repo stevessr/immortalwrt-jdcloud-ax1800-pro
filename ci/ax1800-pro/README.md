@@ -49,8 +49,10 @@ The defaults package's `/lib/upgrade/keep.d/ax1800-pro` preserves
 `/etc/komari-agent/`, `/usr/bin/komari-agent`), MentoHUST data
 (`/etc/mentohust.conf`, `/etc/mentohust/`),
 `/etc/hotplug.d/iface/90-ipv6`, `/etc/gecoosac`,
-`/etc/nikki-rs/overrides/`, and the root fish configuration under
-`/root/.config/fish/` and `/root/.local/share/fish/` across sysupgrade.
+`/etc/nikki-rs/overrides/`, the root fish configuration under
+`/root/.config/fish/` and `/root/.local/share/fish/`, plus `/etc/gwrt/`
+(including the one-shot first-boot markers) and `/etc/exportfs.d/` across
+sysupgrade.
 Root's login shell is fish. `/bin/sh` stays ash for system scripts. Use
 `ssh root@router 'sh -c ...'` for POSIX shell automation after migration.
 
@@ -147,7 +149,10 @@ by `ci/ax1800-pro/test-defaults.py`. After flashing, install with
 honk stays off until enabled in LuCI (`Service` -> `honk`); its doona UI
 serves `http://<LAN IP>:9527/`, and honk and dae must not run at the same time.
 
-The pinned Nikki-RS feed uses prebuilt clash-rs 0.20.0-alpha. Its Hysteria2
+The pinned Nikki-RS feed is the `stevessr/OpenWrt-nikki-rs` fork at
+`d1935c7e695c499590a9799c05eb115473c28310` (nikki-rs 1.0.8 with the
+smart rule-target support used by existing configs, and prebuilt
+clash-rs 0.20.30-alpha). Its Hysteria2
 configuration requires a `skip-cert-verify` boolean even when an upstream
 Mihomo subscription omits the field. The tracked nikki_rs feed patch adds
 `skip-cert-verify: false` only to Hysteria2 nodes missing that field, after

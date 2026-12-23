@@ -13,3 +13,5 @@
 /etc/nikki-rs/overrides/
 /root/.config/fish/
 /root/.local/share/fish/
+/etc/gwrt/
+/etc/exportfs.d/

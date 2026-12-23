@@ -121,7 +121,7 @@ for path in ('/etc/sakura/', '/etc/sysctl.d/99-router-tuning.conf',
              '/etc/mentohust.conf', '/etc/mentohust/',
              '/etc/hotplug.d/iface/90-ipv6', '/etc/gecoosac',
              '/etc/nikki-rs/overrides/', '/root/.config/fish/',
-             '/root/.local/share/fish/'):
+             '/root/.local/share/fish/', '/etc/gwrt/', '/etc/exportfs.d/'):
     assert path in keep_paths, path
 result['router_tuning'] = {'file': '/etc/sysctl.d/99-router-tuning.conf', 'preserved': True}
 for name in ['usr/bin/fish', 'etc/openclash/core/clash_meta', 'usr/bin/clash-rs',

@@ -32,8 +32,8 @@
     },
     {
       "name": "nikki_rs",
-      "url": "https://github.com/CHKayanami/OpenWrt-nikki-rs.git",
-      "commit": "67ffca956c9678675b26dcc9a6237053a9fd8d93"
+      "url": "https://github.com/stevessr/OpenWrt-nikki-rs.git",
+      "commit": "d1935c7e695c499590a9799c05eb115473c28310"
     },
     {
       "name": "openclash",
