@@ -50,9 +50,7 @@ The defaults package's `/lib/upgrade/keep.d/ax1800-pro` preserves
 (`/etc/mentohust.conf`, `/etc/mentohust/`),
 `/etc/hotplug.d/iface/90-ipv6`, `/etc/gecoosac`,
 `/etc/nikki-rs/overrides/`, the root fish configuration under
-`/root/.config/fish/` and `/root/.local/share/fish/`, plus `/etc/gwrt/`
-(including the one-shot first-boot markers) and `/etc/exportfs.d/` across
-sysupgrade.
+`/root/.config/fish/` and `/root/.local/share/fish/` across sysupgrade.
 Root's login shell is fish. `/bin/sh` stays ash for system scripts. Use
 `ssh root@router 'sh -c ...'` for POSIX shell automation after migration.
 
@@ -65,13 +63,10 @@ longer force UCI enabled switches to zero or remove init autostart symlinks.
 Package defaults and later user choices are respected. Avoid running
 competing transparent proxy stacks simultaneously.
 AdGuardHome, Transmission (daemon, CLI, remote and web control), qBittorrent,
-OpenList, usteer, the LuCI-only SubBoost adapter from the pinned `subboost`
-feed, the Argon, Material and Sakura themes, nano, lsblk and zoneinfo
-(core/Asia) are included with their LuCI apps where applicable. These
-services are installed but not enabled or started by the first-boot
-defaults. `luci-app-subboost` only manages a hosted or self-hosted SubBoost
-URL; it does not run a SubBoost server on the router.
-GWRT is the default LuCI theme selected in Actions; `ubus`/`ubusd`, the
+OpenList, usteer, the Argon, Material and Sakura themes, nano, lsblk and
+zoneinfo (core/Asia) are included with their LuCI apps where applicable.
+These services are installed but not enabled or started by the first-boot
+defaults. GWRT and the SubBoost adapter are not built. `ubus`/`ubusd`, the
 Cloudflared LuCI app and LuCI File Manager are included. `daed` is included as
 requested; its upstream was archived in September 2026. The older kcpufreq UI
 is included with LuCI compatibility; no unsupported CPU
@@ -124,17 +119,18 @@ runtime dependencies. Original licenses/authors are retained.
 Pinned feeds receive only the tracked patches under `feed-patches/`.
 `0003-usteer-fix-libpcap-result-warnings.patch` adds a source patch that
 checks libpcap return values in usteer's monitor helper so its `-Werror`
-build stays clean with fortified libpcap. The fish
+build stays clean with fortified libpcap. The `wifi-scripts` `ap.uc` change
+omits the `he_btwt_disabled` keyword because this hostapd build does not
+implement broadcast TWT; otherwise hostapd rejects its generated config and
+both APs fail to start. The fish
 patch uses `TARGET_CC_NOCACHE` for Cargo's linker: Cargo needs one executable,
 not the shell command `ccache aarch64-openwrt-linux-musl-gcc`. C compilation
 can still use ccache. Feed commits remain pinned and patch drift is rejected.
-The `subboost` feed is pinned to `468cb19138f3ccb1e13754f729c71ca84dff74ec`
-and only `luci-app-subboost` is installed from it.
 The Actions seed explicitly selects `CONFIG_USE_APK=y`; MentoHUST core and
 LuCI packages are built by this APK-enabled buildroot and their `.apk`
-artifacts are verified. GWRT is pinned at
-`c141330a519fc4bc342f484f6d938b03ec52d6c7`; Actions installs only
-`luci-theme-gwrt` from that feed, not the upstream configuration fragment.
+artifacts are verified. Custom git feeds are build sources only; their
+`CONFIG_FEED_*` entries are disabled so generated apk distfeeds contain only
+repositories that actually exist online.
 Valid UTF-8 MentoHUST server messages pass through; other server text is
 converted from GBK to UTF-8 before printing and notification.
 honk (daeuniverse) is not built here: the image carries its kernel-side

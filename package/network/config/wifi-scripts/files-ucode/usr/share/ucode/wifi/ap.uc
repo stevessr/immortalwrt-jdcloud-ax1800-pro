@@ -877,7 +877,6 @@ function iface_btwt(config, htmode) {
 		return;
 
 	if (!config.btwt) {
-		append('he_btwt_disabled', 1);
 		return;
 	}
 

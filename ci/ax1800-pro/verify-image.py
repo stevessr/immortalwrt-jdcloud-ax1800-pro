@@ -121,12 +121,11 @@ for path in ('/etc/sakura/', '/etc/sysctl.d/99-router-tuning.conf',
              '/etc/mentohust.conf', '/etc/mentohust/',
              '/etc/hotplug.d/iface/90-ipv6', '/etc/gecoosac',
              '/etc/nikki-rs/overrides/', '/root/.config/fish/',
-             '/root/.local/share/fish/', '/etc/gwrt/', '/etc/exportfs.d/'):
+             '/root/.local/share/fish/'):
     assert path in keep_paths, path
 result['router_tuning'] = {'file': '/etc/sysctl.d/99-router-tuning.conf', 'preserved': True}
 for name in ['usr/bin/fish', 'etc/openclash/core/clash_meta', 'usr/bin/clash-rs',
              'usr/bin/fastfetch', 'bin/ubus', 'sbin/ubusd',
-             'usr/share/gwrt/theme-version', 'etc/uci-defaults/31_luci-theme-gwrt',
              'etc/apk/repositories.d/daeuniverse.list', 'etc/apk/keys/daeuniverse.pem']:
     assert (roots[0] / name).is_file(), 'Missing firmware file: ' + name
 assert not (roots[0] / 'etc/sakura/sae-password').exists(), 'Credentials must not be baked into public images'
